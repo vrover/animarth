@@ -1,0 +1,13 @@
+{
+  "topic": "फसल चक्र क्या है?",
+  "language": "hi-IN",
+  "targetSeconds": 45,
+  "audience": "Hindi-speaking viewers learning basic farming concepts",
+  "theme": "agriculture",
+  "sourceNotes": "Crop rotation means growing different crops in a planned sequence on the same land across seasons. It can support soil fertility and help interrupt some pest and disease cycles. Legumes can contribute nitrogen through their relationship with nitrogen-fixing bacteria. Benefits depend on the crops and local conditions. A suitable sequence must consider local climate, soil and water; this explainer must not prescribe a universal crop sequence, promise higher yield, or recommend chemical dosages.",
+  "sources": [
+    "https://www.fao.org/4/v9926e/v9926e06.htm",
+    "https://www.fao.org/family-farming/detail/en/c/1401678/",
+    "https://www.unccd.int/land-and-life/sds/toolbox/crop-rotation"
+  ]
+}

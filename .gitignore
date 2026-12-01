@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+.vercel/
+node_modules/
+artifacts/
+public/generated/
+.remotion/
+dist/
+*.log
