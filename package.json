@@ -12,6 +12,7 @@
     "db:migrate": "node --env-file=.env.local --import tsx scripts/database.ts migrate",
     "db:check": "node --env-file=.env.local --import tsx scripts/database.ts check",
     "r2:check": "node --conditions=react-server --env-file=.env.local --import tsx scripts/check-r2.ts",
+    "planning:check": "node --conditions=react-server --env-file=.env.local --import tsx scripts/check-planning.ts",
     "preflight": "node --env-file=.env.local scripts/preflight.mjs",
     "sample:plan": "node --env-file=.env.local scripts/plan.mjs",
     "sample:voice": "node --env-file=.env.local scripts/narrate.mjs",
@@ -35,9 +36,14 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "remotion": "4.0.548",
-    "server-only": "0.0.1"
+    "server-only": "0.0.1",
+    "workflow": "5.8.2"
   },
   "overrides": {
+    "@oclif/core": {"minimatch": "11.0.10"},
+    "@vercel/queue": {"minimatch": "11.0.10"},
+    "@vercel/cli-auth": {"zod": "4.6.7"},
+    "@vercel/cli-config": {"zod": "4.6.7"},
     "@remotion/renderer": {
       "ws": "8.23.0"
     }

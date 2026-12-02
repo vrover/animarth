@@ -12,6 +12,10 @@
   --radius: 12px;
 }
 .back-link {display: inline-flex; align-items: center; gap: 8px; margin-bottom: 24px; color: var(--muted);}
+.storyboard-panel {margin-top: 24px; padding: 28px;}
+.storyboard-scenes {display: grid; gap: 16px; padding-left: 26px;}
+.storyboard-scenes li {padding: 16px; border: 1px solid var(--border); border-radius: 8px; overflow-wrap: anywhere;}
+.storyboard-scenes li p:last-child {margin-bottom: 0;}
 .pipeline-steps {display: flex; gap: 24px; padding: 18px 0; margin-bottom: 24px; border-bottom: 1px solid var(--border); overflow-x: auto; white-space: nowrap; color: var(--muted);}
 .pipeline-steps strong {color: var(--accent);}
 .editor-grid {display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start;}

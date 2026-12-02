@@ -12,3 +12,6 @@ dist/
 *.tsbuildinfo
 test-results/
 playwright-report/
+.workflow-data/
+src/app/.well-known/workflow/
+/.swc

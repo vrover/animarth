@@ -1,6 +1,7 @@
 import type {NextConfig} from 'next';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {withWorkflow} from 'workflow/next';
 
 const config: NextConfig = {
   reactStrictMode: true,
@@ -9,4 +10,4 @@ const config: NextConfig = {
   turbopack: {root: path.dirname(fileURLToPath(import.meta.url))},
 };
 
-export default config;
+export default withWorkflow(config);

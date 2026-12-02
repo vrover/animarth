@@ -1,0 +1,73 @@
+// Exercises Atlas transactions and the provider contract with isolated fixtures.
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {connectDatabase, readDatabaseConfig} from '../src/server/db/connection';
+import {readProject, saveProject} from '../src/server/projects';
+import {acceptPlan, dispatchPlan, executePlan, latestPlan} from '../src/server/planning-jobs';
+import {validateBrief} from '../src/lib/projects';
+import {parseStoryboard} from '../src/server/gemini-plan';
+
+const connection = await connectDatabase(readDatabaseConfig());
+const owner = randomUUID();
+const realFetch = globalThis.fetch;
+let calls = 0;
+let stage = 'draft setup';
+const scene = {title: 'Evaporation', narration: 'Sunlight warms the water.', visualDescription: 'Show rising droplets.', layout: 'diagram', labels: ['Sunlight'], sourceNumbers: [1]};
+const storyboard = {hook: 'Where does rain come from?', scenes: [scene, scene, scene]};
+try {
+  const input = validateBrief({brief: {topic: 'Water cycle', language: 'en-IN', targetSeconds: 30}, sources: [{title: 'Water notes', text: 'Water evaporates.'}]});
+  const {project} = await saveProject(connection, owner, randomUUID(), input);
+  const key = randomUUID();
+  stage = 'acceptance and idempotency';
+  const accepts = await Promise.all([
+    acceptPlan(connection, owner, project.id, project.currentRevisionId, key),
+    acceptPlan(connection, owner, project.id, project.currentRevisionId, key),
+  ]);
+  const job = accepts[0];
+  assert.equal(accepts[1]._id, job._id);
+  assert.equal(await latestPlan(connection, randomUUID(), project.id, job._id), null);
+  let dispatches = 0;
+  const dispatch = () => dispatchPlan(connection, job, async () => {dispatches++;});
+  await Promise.all([dispatch(), dispatch()]);
+  assert.equal(dispatches, 1);
+
+  stage = 'provider contract and claim deduplication';
+  globalThis.fetch = async (url, init) => {
+    assert.equal(String(url), 'https://generativelanguage.googleapis.com/v1beta/interactions');
+    calls++;
+    const request = JSON.parse(String(init?.body));
+    assert.equal(request.store, false);
+    assert.equal((init?.headers as Record<string, unknown>)['Api-Revision'], '2026-05-20');
+    return Response.json({id: 'fixture', status: 'completed', model: request.model, usage: {total_tokens: 90},
+      steps: [{type: 'model_output', content: [{type: 'text', text: JSON.stringify(storyboard)}]}]});
+  };
+  assert.throws(() => parseStoryboard(storyboard, 0), /references/);
+  const changed = await saveProject(connection, owner, randomUUID(), {...input, title: 'Newer brief'}, {id: project.id, expectedRevisionId: project.currentRevisionId});
+  await Promise.all([executePlan(connection, job._id), executePlan(connection, job._id)]);
+  assert.equal(calls, 1);
+  const complete = await latestPlan(connection, owner, project.id);
+  assert.equal(complete?.state, 'succeeded');
+  assert.deepEqual(complete.storyboard, storyboard);
+  assert.equal(complete.revisionId, project.currentRevisionId);
+  assert.equal(complete.provider?.totalTokens, 90);
+  assert.equal((await readProject(connection.db, owner, project.id)).currentRevisionId, changed.project.currentRevisionId);
+
+  stage = 'provider failure and slot release';
+  globalThis.fetch = async () => Response.json({}, {status: 429});
+  const newer = await acceptPlan(connection, owner, project.id, changed.project.currentRevisionId, randomUUID());
+  await executePlan(connection, newer._id);
+  assert.match((await latestPlan(connection, owner, project.id, newer._id))?.message ?? '', /quota/);
+  assert.ok(await acceptPlan(connection, owner, project.id, changed.project.currentRevisionId, randomUUID()));
+  console.log('Planning check passed. No AI credits used.');
+} catch {
+  console.error(`Planning check failed at ${stage}.`);
+  process.exitCode = 1;
+} finally {
+  globalThis.fetch = realFetch;
+  try {
+    await connection.db.collection<{_id: string}>('planningSlots').deleteOne({_id: owner});
+    for (const name of ['planningJobs', 'commands', 'revisions', 'projects']) {
+      await connection.db.collection(name).deleteMany({ownerId: owner});
+    }
+  } finally {await connection.client.close();}
+}

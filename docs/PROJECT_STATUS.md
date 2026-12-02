@@ -10,14 +10,14 @@ Delivery/testing policy (owner instruction, 2 December 2026): group related feat
 
 | Area | Current status |
 | --- | --- |
-| Phase | Owner accepted the project-draft milestone. F04 private R2 round trip is verified |
-| Working software | Local Next.js shell plus preserved Hindi sample pipeline; no hosted app or connected generation backend |
-| Application features | F01–F04 complete and the F07/F08 brief milestone accepted. Durable jobs are next |
-| UI | Create/list/reopen Hindi and English briefs, autosave, conflict review and revision history summaries implemented |
-| Current work | R2 adapter verified against the development bucket, including safe upload retries and temporary downloads |
-| Next implementation slice | F05 durable jobs, then the hosted render proof and storyboard generation |
+| Phase | Storyboard generation milestone ready for owner browser testing |
+| Working software | Local Next.js app with saved briefs, Gemini storyboard planning, and durable Workflow execution |
+| Application features | F01–F04 complete; F07/F08 brief milestone accepted; F05/F09/F10 in review for storyboard planning |
+| UI | Saved Hindi and English briefs, autosave, conflict review, recent revision history and read-only storyboard progress/results |
+| Current work | Browser handoff for storyboard generation. Atlas and local Workflow checks passed |
+| Next implementation slice | Storyboard editing and exact-revision approval. Hosted rendering proof remains required for export |
 | Deployment | No hosted application deployment verified |
-| Blocking implementation now | No blocker for durable jobs. Browser CORS and Vercel environment setup remain for the media preview and hosted milestones |
+| Blocking implementation now | Live Gemini storyboard generation awaits owner browser testing. Hosted Workflow and rendering remain unverified |
 | Repository | The prototype baseline was pushed. Workspace code, milestone documentation and storage are tracked in separate local commits |
 
 Generation comes first. Both Instagram and YouTube integrations remain required for full V1; completing generation alone is not the V1 finish line.
@@ -46,12 +46,12 @@ Statuses: **Not started**, **In progress**, **Blocked**, **In review**, **Comple
 | F02 | Owner Google sign-in | Complete | Owner confirmed satisfaction with login and tested sign-out flows on 2 December 2026. No additional agent manual test claimed | [F02 evidence](F02_AUTHENTICATION.md) |
 | F03 | Atlas/schema bootstrap | Complete | Owner reports browser flows working; agent applied/checked foundation migration without issues | [Evidence](F03_DATABASE_FOUNDATIONS.md) |
 | F04 | Private R2 round trip | Complete | Live adapter check passed for upload, safe retry, changed-content rejection, presigned read and verified deletion. Browser CORS is planned with preview | `src/server/storage/r2.ts`, `npm run r2:check` |
-| F05 | Persistent job status | Not started | Idempotent acceptance, durable dispatch, polling, fencing foundations | — |
+| F05 | Persistent job status | In review | Planning jobs, deduplication, local Workflow execution and owner polling delivered. Automated dispatch reconciliation remains pending | [Evidence](F05_F09_F10_STORYBOARD_PLANNING.md) |
 | F06 | Hosted sample render | Not started | Workflow/Sandbox/R2 proof with browser closed; record actual resources/allowance | — |
 | F07 | Create/list projects | Complete | Owner confirmed project draft milestone works in browser | [Evidence](F07_F08_PROJECT_DRAFTS.md) |
 | F08 | Autosave/revision history | Complete for brief milestone | Owner confirmed browser milestone works. Full snapshot browsing/adoption remains planned | [Evidence](F07_F08_PROJECT_DRAFTS.md) |
-| F09 | Gemini Interactions adapter | Not started | Verify model/SDK; validated structured output and usage recording | — |
-| F10 | Full storyboard generation | Not started | Supported scenes/hooks; preserve draft on failure | — |
+| F09 | Gemini Interactions adapter | In review | Model metadata verified. Stateless request, validation and usage capture checked against a fixture. Live generation awaits owner testing | [Evidence](F05_F09_F10_STORYBOARD_PLANNING.md) |
+| F10 | Full storyboard generation | In review | Hook, scene narration, layout and status UI wired. Jobs preserve the source brief and label older results. Browser acceptance pending | [Evidence](F05_F09_F10_STORYBOARD_PLANNING.md) |
 | F11 | Scene editor/layout registry | Not started | Generic layouts, semantic illustration IDs, safe editing/reordering | — |
 | F12 | Scene regeneration/proposals | Not started | Isolated regeneration; safe adoption of late results | — |
 | F13 | Storyboard approval | Not started | Explicit review tied to exact saved revision | — |
@@ -84,7 +84,7 @@ These are not all questions for the owner now. Resolve each when its feature app
 | O03 | Atlas connection/database and indexes | Verified | F03 | 0001 and 0002 applied/checked; live transaction tests passed; isolated test records removed |
 | O04 | R2 bucket, credentials, CORS and lifecycle | Local adapter round trip verified | F17/F22 | Configure browser CORS when preview origins are known. Verify lifecycle settings with media cleanup |
 | O05 | Workflow/Sandbox availability and hosted resource limits | Feasibility unverified | F06 | Run bounded hosted proof after checking current included allowances; document results. Discuss paid alternatives if required |
-| O06 | Gemini production model and Interactions SDK contract | Open validation | F09 | Verify availability, structured output and usage contract; no silent model fallback. Prototype success is not production proof |
+| O06 | Gemini production model and Interactions contract | Metadata verified; live generation pending | F09 | Default gemini-3.8-flash and local override supported. API schema and usage verified against a fixture |
 | O07 | Production male voices for Hindi and English | Open validation | F14 | Verify IDs, language quality and included allowance. George was accepted for the Hindi sample only |
 | O08 | Optional audience field | Resolved | F07 | Audience optional, stored as empty string when omitted; follows approved brief UI |
 | O09 | Social account eligibility, OAuth permissions and provider requirements | Setup unverified | Early check at F06; required for F24–F26 | Verify designated accounts, publication permissions, applicable disclosures/attribution. Owner supplies missing account setup |
