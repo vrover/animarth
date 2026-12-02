@@ -13,6 +13,7 @@
     "db:check": "node --env-file=.env.local --import tsx scripts/database.ts check",
     "r2:check": "node --conditions=react-server --env-file=.env.local --import tsx scripts/check-r2.ts",
     "planning:check": "node --conditions=react-server --env-file=.env.local --import tsx scripts/check-planning.ts",
+    "narration:check": "node --conditions=react-server --env-file=.env.local --import tsx scripts/check-narration.ts",
     "preflight": "node --env-file=.env.local scripts/preflight.mjs",
     "sample:plan": "node --env-file=.env.local scripts/plan.mjs",
     "sample:voice": "node --env-file=.env.local scripts/narrate.mjs",

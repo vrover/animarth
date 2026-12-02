@@ -32,6 +32,13 @@
 .proposal-comparison > div {background: var(--background); border-radius: 8px; padding: 14px; overflow-wrap: anywhere;}
 .generated-storyboard {margin-top: 18px;}
 .generated-storyboard summary {cursor: pointer;}
+.narration-review {margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border);}
+.scene-audio {margin: 12px 0; padding: 16px; border: 1px solid var(--border); border-radius: 8px;}
+.scene-audio h4 {margin: 0 0 10px;}
+.scene-audio audio {display: block; width: 100%;}
+.caption-preview {padding: 12px; min-height: 46px; margin: 12px 0; background: var(--background); border-radius: 6px;}
+.caption-times {padding-left: 24px;}
+.caption-times li > span {padding-left: 6px;}
 @media (max-width: 580px) {.proposal-comparison, .scene-labels {grid-template-columns: 1fr;} .storyboard-panel {padding: 16px;}}
 .pipeline-steps {display: flex; gap: 24px; padding: 18px 0; margin-bottom: 24px; border-bottom: 1px solid var(--border); overflow-x: auto; white-space: nowrap; color: var(--muted);}
 .pipeline-steps strong {color: var(--accent);}

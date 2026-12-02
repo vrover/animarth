@@ -10,14 +10,14 @@ Delivery/testing policy (owner instruction, 2 December 2026): group related feat
 
 | Area | Current status |
 | --- | --- |
-| Phase | Storyboard editing, scene alternatives, and approval ready for owner browser review |
+| Phase | Owner accepted the storyboard editor. Narration and caption review are ready for browser testing |
 | Working software | Local Next.js app with saved briefs, Gemini storyboard planning, and durable Workflow execution |
-| Application features | F01–F04 complete. F07/F08 brief milestone accepted. F09/F10 generation accepted for both languages. F05 remains in review for dispatch reconciliation |
+| Application features | F01–F04 and F07–F13 milestones accepted. F14 in review; F15/F16 partially delivered |
 | UI | Saved Hindi and English briefs, autosave, conflict review, recent revision history and read-only storyboard progress/results |
-| Current work | Owner browser handoff for the storyboard editor; see [milestone](F11_F12_F13_STORYBOARD_EDITOR.md) |
-| Next implementation slice | ElevenLabs narration from the approved storyboard and timestamps for captions. Hosted rendering proof remains required for export |
+| Current work | Handoff for approved-storyboard narration, scene playback and timed captions. [Evidence](F14_F16_NARRATION_REVIEW.md) |
+| Next implementation slice | Pronunciation and caption corrections, then the timed animated preview. Hosted rendering proof remains required for export |
 | Deployment | No hosted application deployment verified |
-| Blocking implementation now | No known blocker for storyboard editing. Hosted Workflow and rendering remain unverified |
+| Blocking implementation now | Live per-scene ElevenLabs and caption playback need owner review. Hosted Workflow and rendering remain unverified |
 | Repository | The prototype baseline was pushed. Workspace code, milestone documentation and storage are tracked in separate local commits |
 
 Generation comes first. Both Instagram and YouTube integrations remain required for full V1; completing generation alone is not the V1 finish line.
@@ -52,12 +52,12 @@ Statuses: **Not started**, **In progress**, **Blocked**, **In review**, **Comple
 | F08 | Autosave/revision history | Complete for brief milestone | Owner confirmed browser milestone works. Full snapshot browsing/adoption remains planned | [Evidence](F07_F08_PROJECT_DRAFTS.md) |
 | F09 | Gemini Interactions adapter | Complete | Owner confirmed live Flash-Lite generation for Hindi and English. Stateless request, validation, and usage capture checked against a fixture | [Evidence](F05_F09_F10_STORYBOARD_PLANNING.md) |
 | F10 | Full storyboard generation | Complete | Owner reported completed storyboards on both existing briefs. Automated checks cover failure recovery and preservation of newer briefs | [Evidence](F05_F09_F10_STORYBOARD_PLANNING.md) |
-| F11 | Scene editor/layout registry | In review | Adopt generated plans, edit and reorder existing scenes, select existing layouts, and save immutable versions. Owner browser check pending | [Evidence](F11_F12_F13_STORYBOARD_EDITOR.md) |
-| F12 | Scene regeneration/proposals | In review | Durable scene-only regeneration, comparison and explicit apply. Older proposals cannot replace current content. Live browser check pending | [Evidence](F11_F12_F13_STORYBOARD_EDITOR.md) |
-| F13 | Storyboard approval | In review | Approval binds the saved storyboard version and hash to its brief. Owner browser check pending | [Evidence](F11_F12_F13_STORYBOARD_EDITOR.md) |
-| F14 | Per-scene narration | Not started | Verified male Hindi/English voices, scene audio and alignment | — |
-| F15 | Audio reuse/pronunciation | Not started | Correct cache fingerprints and selective synthesis | — |
-| F16 | Captions/timing correction | Not started | Editable timing/text, Hindi shaping and audio reuse | — |
+| F11 | Scene editor/layout registry | Complete | Owner reports the editor milestone working. Existing reusable layouts and scene reordering delivered | [Evidence](F11_F12_F13_STORYBOARD_EDITOR.md) |
+| F12 | Scene regeneration/proposals | Complete | Owner accepted the editor milestone. Alternatives apply only to their source version | [Evidence](F11_F12_F13_STORYBOARD_EDITOR.md) |
+| F13 | Storyboard approval | Complete | Owner accepted the editor milestone. Approval binds the saved version and hash to its brief | [Evidence](F11_F12_F13_STORYBOARD_EDITOR.md) |
+| F14 | Per-scene narration | In review | Durable audio, playback, and allowance checks. Live owner review pending | [Evidence](F14_F16_NARRATION_REVIEW.md) |
+| F15 | Audio reuse/pronunciation | In progress | Scene reuse delivered. Pronunciation controls remain pending | [Evidence](F14_F16_NARRATION_REVIEW.md) |
+| F16 | Captions/timing correction | In progress | Timed caption playback delivered. Caption overrides remain pending | [Evidence](F14_F16_NARRATION_REVIEW.md) |
 | F17 | Narrated preview | Not started | Player, actual duration, expiring URL refresh, stale/review states | — |
 | F18 | Approve/export | Not started | Explicit deduplicated render, validated final MP4/cover; no render on page load | — |
 | F19 | Download/export history | Not started | Retained versioned output, refreshed download links without rerender | — |
@@ -85,7 +85,7 @@ These are not all questions for the owner now. Resolve each when its feature app
 | O04 | R2 bucket, credentials, CORS and lifecycle | Local adapter round trip verified | F17/F22 | Configure browser CORS when preview origins are known. Verify lifecycle settings with media cleanup |
 | O05 | Workflow/Sandbox availability and hosted resource limits | Feasibility unverified | F06 | Run bounded hosted proof after checking current included allowances; document results. Discuss paid alternatives if required |
 | O06 | Gemini production model and Interactions contract | Live Hindi and English on Flash-Lite verified by owner | F09 | Default gemini-3.5-flash-lite. Gemini 3.8 Flash remains an explicit retry option |
-| O07 | Production male voices for Hindi and English | Open validation | F14 | Verify IDs, language quality and included allowance. George was accepted for the Hindi sample only |
+| O07 | Production male voices for Hindi and English | George available; live scene quality pending | F14 | George defaults in both languages with optional per-language overrides |
 | O08 | Optional audience field | Resolved | F07 | Audience optional, stored as empty string when omitted; follows approved brief UI |
 | O09 | Social account eligibility, OAuth permissions and provider requirements | Setup unverified | Early check at F06; required for F24–F26 | Verify designated accounts, publication permissions, applicable disclosures/attribution. Owner supplies missing account setup |
 | O10 | Periodic reconciliation hosting/scheduler | Feasibility unverified | F20 | Confirm availability/cost and durable recovery approach; recovery must not depend on an open browser |

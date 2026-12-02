@@ -4,6 +4,7 @@ import {useEffect, useRef, useState} from 'react';
 import type {ProjectView} from '../lib/projects';
 import {layouts, type EditableScene, type EditableStoryboard, type PlanStatus, type Scene, type SceneTarget, type StoryboardRevision} from '../lib/storyboard';
 import {Badge, Button} from './ui';
+import {NarrationReview} from './narration-review';
 
 const layoutNames = {hero: 'Hero', steps: 'Steps', diagram: 'Diagram'};
 type Action = Record<string, unknown>;
@@ -225,6 +226,7 @@ export function StoryboardEditor({project, canEdit, generated, onDirtyChange}: {
           kind: 'apply', versionId: saved.id, jobId: proposal.id,
         })}>Apply alternative</Button>}
       </section>}
+      {saved.approved && <NarrationReview key={saved.id} projectId={project.id} version={saved} canGenerate={!dirty && !busy && canEdit}/>}
     </>}
   </div>;
 }
