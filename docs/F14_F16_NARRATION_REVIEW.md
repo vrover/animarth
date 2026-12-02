@@ -23,3 +23,5 @@ The account reported 9,560 included credits at setup and George was available. A
 4. Save an edit and verify that narration for the new version requires approval.
 
 Automated checks use a simulated provider with isolated Atlas and R2 data, and remove the temporary records and objects afterward. The owner's browser checks use the configured ElevenLabs account.
+
+The owner reported that the milestone looks good. This is overall feedback; individual browser scenarios have no separately reported results.

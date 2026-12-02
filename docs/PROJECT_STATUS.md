@@ -10,14 +10,14 @@ Delivery/testing policy (owner instruction, 2 December 2026): group related feat
 
 | Area | Current status |
 | --- | --- |
-| Phase | Owner accepted the storyboard editor. Narration and caption review are ready for browser testing |
+| Phase | Owner gave positive feedback on narration and caption review. Corrections and animated preview are next |
 | Working software | Local Next.js app with saved briefs, Gemini storyboard planning, and durable Workflow execution |
 | Application features | F01–F04 and F07–F13 milestones accepted. F14 in review; F15/F16 partially delivered |
 | UI | Saved Hindi and English briefs, autosave, conflict review, recent revision history and read-only storyboard progress/results |
-| Current work | Handoff for approved-storyboard narration, scene playback and timed captions. [Evidence](F14_F16_NARRATION_REVIEW.md) |
+| Current work | Owner reported the narration and caption review milestone looks good. [Evidence](F14_F16_NARRATION_REVIEW.md) |
 | Next implementation slice | Pronunciation and caption corrections, then the timed animated preview. Hosted rendering proof remains required for export |
 | Deployment | No hosted application deployment verified |
-| Blocking implementation now | Live per-scene ElevenLabs and caption playback need owner review. Hosted Workflow and rendering remain unverified |
+| Blocking implementation now | No known blocker for pronunciation and caption corrections. Hosted Workflow and rendering remain unverified |
 | Repository | The prototype baseline was pushed. Workspace code, milestone documentation and storage are tracked in separate local commits |
 
 Generation comes first. Both Instagram and YouTube integrations remain required for full V1; completing generation alone is not the V1 finish line.
@@ -55,7 +55,7 @@ Statuses: **Not started**, **In progress**, **Blocked**, **In review**, **Comple
 | F11 | Scene editor/layout registry | Complete | Owner reports the editor milestone working. Existing reusable layouts and scene reordering delivered | [Evidence](F11_F12_F13_STORYBOARD_EDITOR.md) |
 | F12 | Scene regeneration/proposals | Complete | Owner accepted the editor milestone. Alternatives apply only to their source version | [Evidence](F11_F12_F13_STORYBOARD_EDITOR.md) |
 | F13 | Storyboard approval | Complete | Owner accepted the editor milestone. Approval binds the saved version and hash to its brief | [Evidence](F11_F12_F13_STORYBOARD_EDITOR.md) |
-| F14 | Per-scene narration | In review | Durable audio, playback, and allowance checks. Live owner review pending | [Evidence](F14_F16_NARRATION_REVIEW.md) |
+| F14 | Per-scene narration | In review | Durable audio, playback, and allowance checks. Owner feedback positive; playback details by language were not reported | [Evidence](F14_F16_NARRATION_REVIEW.md) |
 | F15 | Audio reuse/pronunciation | In progress | Scene reuse delivered. Pronunciation controls remain pending | [Evidence](F14_F16_NARRATION_REVIEW.md) |
 | F16 | Captions/timing correction | In progress | Timed caption playback delivered. Caption overrides remain pending | [Evidence](F14_F16_NARRATION_REVIEW.md) |
 | F17 | Narrated preview | Not started | Player, actual duration, expiring URL refresh, stale/review states | — |
