@@ -16,7 +16,7 @@ A saved Hindi or English brief can now produce a hook and scenes through Gemini'
 
 - Atlas migration `0003-storyboard-planning` applied with no schema issues.
 - Atlas integration check passed with a Gemini fixture. It covered concurrent acceptance, dispatch deduplication, one provider call, owner scoping, a newer brief staying current, and quota-error recovery. The check removed its isolated Atlas records.
-- An actual local Workflow run dispatched and completed with a synthetic job ID. Gemini model metadata returned HTTP 200 for the configured model. A live storyboard request was left for owner browser testing to avoid spending provider credits during verification.
+- An actual local Workflow run dispatched and completed with a synthetic job ID. Gemini model metadata returned HTTP 200. The owner later reported completed live storyboards for both existing Hindi and English briefs.
 - Typecheck, the production build, and the existing 18 tests passed. Workflow dependency audit reported zero known vulnerabilities after scoped overrides.
 
 ## Browser scenarios
