@@ -9,9 +9,11 @@ Implementation contracts: [Database design](DB_DESIGN.md) · [API design](API_DE
 
 ## 1. Product and audience
 
+Confirmed refinement: Animarth is a general-purpose AI motion-graphics video platform across subjects. Agriculture is a validation sample, not the application identity or default navigation. Use Inter for English video text and Noto Sans Devanagari for Hindi video text/captions. Application typography remains open for design review. Application planning will use Gemini Interactions API; the current prototype migration remains pending. These changes do not broaden V1 into avatars, generated footage, teams or billing.
+
 The working product name is **Animarth**. Branding must be centrally configurable so the name can change later with minimal effort. Name, domain, social-handle, and trademark availability remain unchecked.
 
-V1 is a private application for the owner's personal use. It turns a prompt or pasted notes into a 30–60 second Hindi motion-graphics explainer with a male voiceover and synchronized captions.
+V1 is a private application for the owner's personal use. It turns a prompt or pasted notes into a 30–60 second Hindi or English motion-graphics explainer with a male voiceover and synchronized captions.
 
 The workflow supports educational subjects broadly. Agriculture in India is the initial content focus. Crop, region, growth stage, and advisory date can be supplied in the brief.
 
@@ -32,7 +34,7 @@ The owner reviews the storyboard, generates a preview, makes corrections, export
 
 | Area | Decision |
 | --- | --- |
-| Language | Hindi narration and Devanagari captions |
+| Language | Hindi or English narration, captions, and on-screen text; one selected language per video |
 | Voice | George accepted for the initial Hindi sample; configurable initial app voice. |
 | Planning | Gemini API. Recommended baseline `gemini-3.8-flash`. |
 | Narration | ElevenLabs API. Recommended baseline `eleven_multilingual_v2`. |
@@ -75,7 +77,7 @@ Background operations persist independently of the browser session. MongoDB reco
 
 ### V1 delivery phases
 
-1. **Generation pipeline.** Complete the brief, storyboard, Hindi narration, motion graphics, preview, export, download, and owner-confirmed cleanup workflow. Validate an end-to-end video before beginning publishing integration work.
+1. **Generation pipeline.** Complete the brief, storyboard, selected-language narration, motion graphics, preview, export, download, and owner-confirmed cleanup workflow. Validate an end-to-end video before beginning publishing integration work.
 2. **Publishing integrations.** Add account connections, destination-specific post details, explicit publishing approval, uploads, processing status, retries, and saved post links for Instagram and YouTube.
 
 Full V1 completion requires both phases. Manual download remains available after integrations are added.
@@ -110,7 +112,7 @@ Acceptance criteria:
 | Project title | Optional, generated if omitted |
 | Crop, location, growth stage, advisory date | Optional agriculture context |
 
-Display Hindi and the target duration before generation. Preserve original notes for review. Allow brief editing and explain when regeneration will replace the storyboard. Keep the existing storyboard until replacement succeeds.
+Display the selected video language and target duration before generation. Preserve original notes for review. Allow brief editing and explain when regeneration will replace the storyboard. Keep the existing storyboard until replacement succeeds.
 
 Acceptance criteria:
 
@@ -122,7 +124,7 @@ Acceptance criteria:
 
 - Generate a clear opening, explanation, and takeaway.
 - Offer two concise opening hooks for the owner to select.
-- Write conversational Hindi appropriate to the audience.
+- Write conversational Hindi or English matching the selected output language and audience.
 - Use supplied notes as the factual basis and flag factual additions for review.
 - Show source notes beside the storyboard.
 - Allow edits to narration, on-screen text, and visual descriptions.
@@ -348,7 +350,7 @@ Enforce owner authentication on every project, media, job, and cleanup operation
 
 ## 7. Publishing preparation and reach
 
-V1 produces video Reels/Shorts with editable Hindi titles, post captions, relevant topic tags, and a cover frame selected from the composition. Static-image carousels remain a future format. Phase 1 uses manual upload. Phase 2 adds Instagram and YouTube publishing within V1, with metadata and cover handling adapted to each platform's supported capabilities.
+V1 produces video Reels/Shorts with editable titles in the selected video language, post captions, relevant topic tags, and a cover frame selected from the composition. Static-image carousels remain a future format. Phase 1 uses manual upload. Phase 2 adds Instagram and YouTube publishing within V1, with metadata and cover handling adapted to each platform's supported capabilities.
 
 - Start with the viewer's question or a useful result in the opening scene.
 - Explain one central idea and deliver its answer clearly.
@@ -384,9 +386,9 @@ Proposed performance targets are a storyboard within one minute and preview with
 
 1. Sign in as the owner and create a project.
 2. Paste an advisory and provide audience and location context.
-3. Generate a Hindi Gemini storyboard and choose a hook and visual preset.
+3. Generate a Gemini storyboard in the selected language and choose a hook and visual preset.
 4. Correct a factual statement and one pronunciation.
-5. Generate male Hindi narration and a synchronized Remotion preview.
+5. Generate male narration in the selected language and a synchronized Remotion preview.
 6. Revise one scene and refresh its affected assets.
 7. Approve and export the exact version reviewed.
 8. Leave during rendering, then return and download a playable MP4.
@@ -410,7 +412,7 @@ Also verify unauthorized access rejection, retry behaviour, duplicate-job preven
 
 | Item | Current position |
 | --- | --- |
-| Language and voice gender | Hindi and male, selected |
+| Language and voice gender | Hindi or English per video; male narration |
 | Exact voice ID | George accepted for the first sample; retain configurable voice selection and test broader Hindi vocabulary |
 | Planning model | Gemini 3.8 Flash recommended, verify account access and structured output quality |
 | Narration model | Eleven Multilingual v2 recommended, verify pronunciation and alignment |
@@ -445,3 +447,9 @@ Reviewed on 30 November 2026. Provider availability, quotas, and terms require a
 - [YouTube Shorts discovery](https://support.google.com/youtube/answer/11914225)
 - [YouTube Shorts analytics](https://support.google.com/youtube/answer/12942217)
 - [Instagram creator best practices](https://about.fb.com/news/2024/10/best-practices-education-hub-creators-instagram/)
+
+## Fixed project language (V1 decision)
+
+Support Hindi (`hi-IN`, default) and English (`en-IN`), one language per project. Select before the first Save draft or Generate storyboard action. That action creates the project and locks its language permanently, including while still a draft. Show language read-only thereafter; a different language requires a new project. Narration, captions, and on-screen text follow the selection; prompts may use either language and application controls remain English. Resolve a configured male voice for each language. V1 has no language-change or translation workflow.
+
+Acceptance: both languages work end to end. Saves, scene regeneration, revision adoption, cleanup, and media regeneration preserve language. Reject changes without creating revisions or starting provider work.

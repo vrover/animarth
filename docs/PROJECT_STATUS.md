@@ -1,0 +1,150 @@
+# Animarth — project status
+
+Last updated: 2 December 2026 (Asia/Calcutta).
+
+This is the current progress tracker. Update it as part of each implementation slice and whenever a decision, blocker or verification result changes. The [feature backlog](FEATURE_BACKLOG.md) defines scope, dependencies and completion criteria; the [implementation plan](IMPLEMENTATION_PLAN.md) defines delivery approach. This file owns current status and evidence, avoiding competing progress records.
+
+Delivery/testing policy (owner instruction, 2 December 2026): group related features into useful browser-testable milestones without per-feature permission. The agent handles terminal commands, migrations and automated checks. The owner performs browser-only manual testing. Record owner acceptance separately from automated evidence.
+
+## Current position
+
+| Area | Current status |
+| --- | --- |
+| Phase | Owner accepted the project-draft milestone. F04 storage setup underway |
+| Working software | Local Next.js shell plus preserved Hindi sample pipeline; no hosted app or connected generation backend |
+| Application features | F01–F03 and F07/F08 brief milestone accepted. F04 In progress. Remaining generation and publishing features are pending |
+| UI | Create/list/reopen Hindi and English briefs, autosave, conflict review and revision history summaries implemented |
+| Current work | Private R2 development bucket configured locally. Cloudflare storage access verified with a temporary object |
+| Next implementation slice | Durable jobs and Gemini storyboard generation; R2 and hosted proof when storage configuration is supplied |
+| Deployment | No hosted application deployment verified |
+| Blocking implementation now | No credential blocker for R2. Application storage adapter, browser CORS, and hosted verification remain pending |
+| Repository | Initial prototype/design baseline committed and pushed; subsequent documentation and F01 source changes remain uncommitted |
+
+Generation comes first. Both Instagram and YouTube integrations remain required for full V1; completing generation alone is not the V1 finish line.
+
+## Completed groundwork and evidence
+
+| Item | Status | Evidence and limits |
+| --- | --- | --- |
+| Repository and configurable brand | Complete baseline | Animarth checkout and `src/config/brand.ts`; initial baseline commit `6d2d088` recorded in project history |
+| Local sample | Accepted prototype | Owner accepted the approximately 42-second Hindi sample on 1 December 2026; [sample pipeline notes](SAMPLE_PIPELINE.md), `scripts/`, `sample/brief.json`, `src/video/`. Local media is ignored by Git |
+| Planning, narration, captions, rendering proof | Demonstrated locally | Prototype uses Gemini `generateContent`, whole-script ElevenLabs synthesis/alignment and reusable Remotion layouts. Does not establish production Interactions API, per-scene reuse, English voice quality or hosted feasibility |
+| Product and architecture documents | Baseline available | [PRD](PRD.md), [system design](SYSTEM_DESIGN.md), [DB design](DB_DESIGN.md), [API design](API_DESIGN.md). Contracts still need implementation validation |
+| D01 dashboard and D02 brief/storyboard | Visual baseline accepted | Selected references in [UI handoff](UI_DESIGN.md); application font choice and working interactions remain pending |
+| D03 preview/export/cleanup and D04 settings/publishing/mobile | Accepted with corrections | UI handoff UX01–UX13 remain open until implemented and verified; no more broad Stitch generation round is required |
+| Progressive delivery plan | Documented | F01–F28 dependency order and acceptance criteria in the feature backlog |
+
+Historical sample acceptance is not a fresh test run. Record new verification results below when work resumes.
+
+## Feature tracker
+
+Statuses: **Not started**, **In progress**, **Blocked**, **In review**, **Complete**, **Deferred**. Complete requires the backlog's acceptance evidence and applicable UI corrections; code written or a generated screen alone is insufficient. Use Blocked only for an actual impediment, with a blocker reference and unblock action.
+
+| ID | Feature | Status | Next outcome / remaining work | Evidence |
+| --- | --- | --- | --- | --- |
+| F01 | Next.js shell and fonts | Complete | Owner accepted visual shell and typography on 2 December 2026 | [F01 evidence](F01_APP_SHELL.md) |
+| F02 | Owner Google sign-in | Complete | Owner confirmed satisfaction with login and tested sign-out flows on 2 December 2026. No additional agent manual test claimed | [F02 evidence](F02_AUTHENTICATION.md) |
+| F03 | Atlas/schema bootstrap | Complete | Owner reports browser flows working; agent applied/checked foundation migration without issues | [Evidence](F03_DATABASE_FOUNDATIONS.md) |
+| F04 | Private R2 round trip | In progress | Infrastructure check passed: upload, presigned download, unsigned rejection and confirmed deletion. Application adapter and browser CORS remain pending | Cloudflare dashboard and automated S3 check |
+| F05 | Persistent job status | Not started | Idempotent acceptance, durable dispatch, polling, fencing foundations | — |
+| F06 | Hosted sample render | Not started | Workflow/Sandbox/R2 proof with browser closed; record actual resources/allowance | — |
+| F07 | Create/list projects | Complete | Owner confirmed project draft milestone works in browser | [Evidence](F07_F08_PROJECT_DRAFTS.md) |
+| F08 | Autosave/revision history | Complete for brief milestone | Owner confirmed browser milestone works. Full snapshot browsing/adoption remains planned | [Evidence](F07_F08_PROJECT_DRAFTS.md) |
+| F09 | Gemini Interactions adapter | Not started | Verify model/SDK; validated structured output and usage recording | — |
+| F10 | Full storyboard generation | Not started | Supported scenes/hooks; preserve draft on failure | — |
+| F11 | Scene editor/layout registry | Not started | Generic layouts, semantic illustration IDs, safe editing/reordering | — |
+| F12 | Scene regeneration/proposals | Not started | Isolated regeneration; safe adoption of late results | — |
+| F13 | Storyboard approval | Not started | Explicit review tied to exact saved revision | — |
+| F14 | Per-scene narration | Not started | Verified male Hindi/English voices, scene audio and alignment | — |
+| F15 | Audio reuse/pronunciation | Not started | Correct cache fingerprints and selective synthesis | — |
+| F16 | Captions/timing correction | Not started | Editable timing/text, Hindi shaping and audio reuse | — |
+| F17 | Narrated preview | Not started | Player, actual duration, expiring URL refresh, stale/review states | — |
+| F18 | Approve/export | Not started | Explicit deduplicated render, validated final MP4/cover; no render on page load | — |
+| F19 | Download/export history | Not started | Retained versioned output, refreshed download links without rerender | — |
+| F20 | Recovery/cancellation safeguards | Not started | Safe retries and uncertain-outcome reconciliation; no active-export cancel UI | — |
+| F21 | Personal usage | Not started | Real usage by unit, unknown/error states, no pricing/allowance product feature | — |
+| F22 | Finish/clear media | Not started | Explicit saved-copy/publication checks, consumer protection, resumable deletion | — |
+| F23 | Regenerate cleared project | Not started | Explicit new generation epoch; no claim of restoring deleted assets | — |
+| F24 | Social connections | Not started | Secure OAuth, reconnect/disconnect states, active-publication protection | — |
+| F25 | YouTube publication | Not started | Explicit metadata/audience review, resumable upload and verified link | — |
+| F26 | Instagram publication | Not started | Container processing, explicit publish and verified link | — |
+| F27 | Both destinations/recovery | Not started | Independent results, failed-destination retry, ambiguous-outcome reconciliation | — |
+| F28 | V1 acceptance/operations | Not started | End-to-end language/access/media/recovery checks and operating instructions | — |
+
+For active features, replace the broad next outcome with concrete remaining tasks and add source/test/demo references. Dependencies remain in the backlog. UI requirements and their feature mapping remain in [UI_DESIGN.md](UI_DESIGN.md); all UX01–UX13 are currently open for implementation verification.
+
+## Open decisions and setup checks
+
+These are not all questions for the owner now. Resolve each when its feature approaches, using available configuration and evidence first. Never record credential values here.
+
+| ID | Decision/check | Status | Resolve by | Next action / responsible party |
+| --- | --- | --- | --- | --- |
+| O01 | Application font and final UI tokens | Accepted 2 December 2026 | F01 | Inter application font, Hindi Noto Sans Devanagari fallback and shared UI tokens accepted; video configuration unchanged |
+| O02 | Google owner identity and OAuth configuration | Local login/sign-out accepted by owner | F02 | Required config present and owner reports working flows. Hosted callback/environment setup remains pending |
+| O03 | Atlas connection/database and indexes | Verified | F03 | 0001 and 0002 applied/checked; live transaction tests passed; isolated test records removed |
+| O04 | R2 bucket, credentials, CORS and lifecycle | Private Standard bucket and local credentials verified | F04 | Apply and test browser CORS when preview origins are known. Verify lifecycle settings with application integration |
+| O05 | Workflow/Sandbox availability and hosted resource limits | Feasibility unverified | F06 | Run bounded hosted proof after checking current included allowances; document results. Discuss paid alternatives if required |
+| O06 | Gemini production model and Interactions SDK contract | Open validation | F09 | Verify availability, structured output and usage contract; no silent model fallback. Prototype success is not production proof |
+| O07 | Production male voices for Hindi and English | Open validation | F14 | Verify IDs, language quality and included allowance. George was accepted for the Hindi sample only |
+| O08 | Optional audience field | Resolved | F07 | Audience optional, stored as empty string when omitted; follows approved brief UI |
+| O09 | Social account eligibility, OAuth permissions and provider requirements | Setup unverified | Early check at F06; required for F24–F26 | Verify designated accounts, publication permissions, applicable disclosures/attribution. Owner supplies missing account setup |
+| O10 | Periodic reconciliation hosting/scheduler | Feasibility unverified | F20 | Confirm availability/cost and durable recovery approach; recovery must not depend on an open browser |
+
+## Settled decisions and deferred scope
+
+| Topic | Decision |
+| --- | --- |
+| Product | Generic motion-graphics explainer platform; personal single-owner V1; Animarth branding configurable |
+| Languages | Hindi default or English selected before creation; immutable thereafter, including drafts; English application controls |
+| Video typography | Inter for English; Noto Sans Devanagari for Hindi; application typography is separate |
+| Pipeline | Brief → Storyboard → Preview → Export → Publish; reusable extensible Remotion layouts and voiceovers |
+| Stack | Next.js/React/Node.js/TypeScript, Better Auth Google sign-in, MongoDB Atlas, Vercel Workflows/hosting, private R2; hosted renderer still needs validation |
+| Planning | Gemini Interactions API, structured JSON, initially `store:false`; MongoDB owns project revision history |
+| Output | Portrait 1080 × 1920, 30 fps H.264/AAC MP4; target 30–60 seconds, maximum actual export 60 seconds |
+| Storage | Explicit media cleanup after saved-copy confirmation or confirmed publication, subject to active-consumer protection; preserve text, metadata and links |
+| Costs | Prefer included/free resources; discuss paid requirements before spending. Operational allowance checks remain necessary |
+| Deferred | Pricing, billing and allowance-management UI, teams, broad business SaaS features; no V1 language switching, generated footage/avatar editor or free-form timeline |
+| Still in V1 | Personal usage reporting, Instagram and YouTube publishing after generation works |
+
+## Risks and blockers
+
+No confirmed technical blocker is currently recorded. Pending setup is not a proven outage or unsupported capability.
+
+| Risk | Consequence | Mitigation / closure evidence |
+| --- | --- | --- |
+| Hosted rendering unavailable or outside included resources | Infrastructure choice or spending discussion needed | F06 hosted proof before investing in the complete editor |
+| API/model/voice or platform access differs from assumptions | Integration changes or unavailable publishing | Validate O06/O07/O09 at their gates; record actual outcomes |
+| Hindi/English quality or actual duration fails review | Unusable narration/captions or blocked export | Representative language samples, measured durations, explicit human review |
+| Duplicate external work or unsafe cleanup | Extra usage, duplicate posts or lost media | Idempotency, operation records, reconciliation, epoch/consumer protections and focused tests |
+
+When blocked, add: blocker ID, affected features, observed evidence/date, attempted resolution, required next action and responsible party. Remove the “no confirmed blocker” statement when applicable.
+
+## Verification and release evidence
+
+| Scope | Evidence currently available | Remaining validation |
+| --- | --- | --- |
+| F03 database foundations | Automated typecheck, production build and 15 unit tests passed. No F03 live migration or manual testing performed by agent | Owner-run plan/apply/check and login regression; see F03 numbered scenarios |
+| Local sample | Previously accepted local Hindi video and sample notes | Preserve sample commands as the app is introduced; rerun relevant checks after changes |
+| Static designs | Reviewed Stitch references and correction checklist | Responsive implemented UI, accessibility and real interactions |
+| Local application shell | Production build, typecheck, browser checks and screenshots; see F01 evidence | Owner visual/font review, then auth/persistence/integrations |
+| Hosted app / integrations | None yet | F02–F28 acceptance evidence, bounded live provider tests when needed |
+| This tracker | Documentation-only change | No application test or deployment implied |
+
+For each implementation verification, record date, feature ID, command/scenario, result, environment (local/mocked/live/hosted), and evidence path or commit. Distinguish checks not run from passed checks. Keep media, secrets, tokens and signed URLs out of Git and this tracker. Do not close a feature while required checks or UX corrections remain unresolved.
+
+## Next actions
+
+1. Owner runs the numbered F03 scenarios in its handoff doc, beginning with db:plan, db:migrate and db:check; report results before closing F03.
+2. Continue F04–F06 in dependency order to prove storage and hosted rendering before building the full editor. Hosted OAuth/Atlas configuration remains a deployment check; never put credentials here.
+3. Update this tracker at every slice completion or interruption, including remaining work and decisions made. Generation is the first usable milestone; social integrations finish V1.
+
+## Change log
+
+| Date | Change | Result / follow-up |
+| --- | --- | --- |
+| 2 December 2026 | Owner accepted F02 and took ownership of manual testing; F03 implemented | Shared DB/migration/repository foundations; typecheck and 15 unit tests pass. Manual scenarios supplied; no F03 Atlas migration or manual test run by agent |
+| 2 December 2026 | Owner accepted F01; implemented F02 | Google/Atlas setup checked; 7 unit tests and 4 browser tests pass, 2 authenticated shell tests intentionally skipped without a live session. Awaiting owner consent/session verification; no deployment or commit |
+| 2 December 2026 | Built F01 after owner implementation go-ahead | Next.js shell, responsive routes, local fonts and workflow guide; automated/browser/sample checks recorded in F01 evidence. Visual acceptance pending; no deployment, provider generation or commit |
+| 2 December 2026 | Created current-status tracker from existing project evidence | Recorded accepted prototype/design groundwork, all 28 pending features, open checks and delivery gates; no application implementation started |
+
+Keep newest entries first. When a decision is resolved, record its outcome/date here and update the relevant authoritative design contract. Keep detailed acceptance scope in the backlog and design docs rather than duplicating it in the log.

@@ -8,7 +8,11 @@ Detailed contracts: [Database design](DB_DESIGN.md) · [API design](API_DESIGN.m
 
 ## 1. Architecture decisions
 
-Build a private, single-owner app for Hindi motion-graphics explainers with male narration. Deliver generation first and Instagram/YouTube publishing second, both within V1. Owner approvals precede narration, export, and publication. Temporary media is cleared after publication or confirmation of a usable local copy.
+Planner interface update: the owner selected **Gemini Interactions API** for the application. Use schema-constrained JSON with initially stateless `store:false` calls; MongoDB retains canonical context/revisions. Vercel Workflows still orchestrates all stages. The local prototype's `generateContent` integration remains until a tested adapter migration. Interactions API choice is separate from the configurable model ID. Record the provider interaction/request identifier when returned, without making provider-retained conversation state a dependency.
+
+Confirmed video typography is Inter for English video text and Noto Sans Devanagari for Hindi video text/captions. Application typography is not yet selected. Product branding/navigation are general-purpose, not agricultural; video themes remain independently configurable.
+
+Build a private, single-owner app for Hindi or English motion-graphics explainers with male narration. Deliver generation first and Instagram/YouTube publishing second, both within V1. Owner approvals precede narration, export, and publication. Temporary media is cleared after publication or confirmation of a usable local copy.
 
 | Component | Decision | Status |
 | --- | --- | --- |
@@ -266,7 +270,7 @@ Waiting covers processing/backoff. Needs-attention covers invalid credentials, u
 ### Planning workflow
 
 1. Load source revision and layout catalogue.
-2. Request Hindi script, hooks, theme, and scenes from Gemini.
+2. Request script, hooks, theme, and scenes in the selected video language from Gemini.
 3. Validate fields, scene order, source references, layout parameters, and bounds.
 4. Confirm referenced source ranges exist and flag claims needing factual review.
 5. Save model, prompt/schema version, usage, and result.
@@ -500,3 +504,9 @@ Open checks include voice ID/settings, model access, Workflows/Sandbox quotas an
 TypeScript, MongoDB Atlas, Better Auth with owner-restricted Google sign-in, Vercel Workflows, and the output profile are confirmed. Gemini 3.8 Flash is the updated planner recommendation. One active generation workflow remains a proposed default. Verify account availability and prototype behaviour for provider-dependent implementation details.
 
 Gemini 3.8 Flash is documented as a stable model with structured outputs. Its Standard pricing lists a free tier, subject to account rate limits. Keep model ID configurable and benchmark Hindi drafts before implementation. [Model capabilities](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash) · [Pricing](https://ai.google.dev/gemini-api/docs/pricing)
+
+## Fixed project language (V1 decision)
+
+Support Hindi (`hi-IN`, default) and English (`en-IN`), one language per project. Select before the first Save draft or Generate storyboard action. That action creates the project and locks its language permanently, including while still a draft. Show language read-only thereafter; a different language requires a new project. Narration, captions, and on-screen text follow the selection; prompts may use either language and application controls remain English. Resolve a configured male voice for each language. V1 has no language-change or translation workflow.
+
+MongoDB projects own the immutable language; revision snapshots and job inputs copy it. Shared validation guards all revision writers and planner results. Narration uses the matching voice/language code, and browser/render use matching English or Hindi video fonts.

@@ -1,15 +1,21 @@
 # Animarth — V1 implementation plan
 
-Status: Ready for UI design; application implementation not started\
-Date: 1 December 2026
+Status: F01–F02 accepted; F03 implemented, owner migration/manual acceptance pending; F04–F28 pending\
+Date: 2 December 2026
 
-References: [PRD](PRD.md), [system design](SYSTEM_DESIGN.md), [DB design](DB_DESIGN.md), [API design](API_DESIGN.md), [Stitch brief](UI_DESIGN_BRIEF.md).
+References: [PRD](PRD.md), [system design](SYSTEM_DESIGN.md), [DB design](DB_DESIGN.md), [API design](API_DESIGN.md), [UI design handoff](UI_DESIGN.md), [historical Stitch brief](UI_DESIGN_BRIEF.md).
 
 ## 1. Starting point and delivery rules
 
+Maintain [PROJECT_STATUS.md](PROJECT_STATUS.md) as the live progress record: update it for each implementation slice, verification result, blocker and decision. This plan defines delivery approach; the backlog defines scope and dependencies; the tracker records where work actually stands.
+
+Updated decisions: use Gemini Interactions API for application planning (structured JSON, initially `store:false`), Inter for English video text and Noto Sans Devanagari for Hindi video text/captions. Application typography remains open for design review. MongoDB remains the source of revision/context history and Vercel Workflows runs the full pipeline. The prototype still uses `generateContent`; migration occurs during implementation. The product is generic across video subjects, with agriculture only a sample.
+
+Follow the [small-feature backlog](FEATURE_BACKLOG.md) for progressive implementation and dependencies. It refines milestone ordering by building the minimal authenticated/persistent foundation needed for the early hosted-render proof before completing project/editor features. The initial baseline commit is complete and pushed.
+
 Completed: approved 42-second Hindi sample; Gemini planning, ElevenLabs narration/alignment, three Remotion layouts, local export and verification; product, system, database and API designs.
 
-Not implemented: dashboard, authentication, Atlas collections, hosted jobs/rendering, R2 storage, social connections, or publishing. The sample code is a prototype, not the production backend.
+Implemented for F01: responsive Next.js application shell, Projects/Usage/Settings routes, local application fonts, shared display/button components and workflow guide. Not implemented: project persistence/creation, authentication, Atlas collections, hosted jobs/rendering, R2 storage, social connections, or publishing. The sample code remains a prototype, not the production backend. See [F01 evidence](F01_APP_SHELL.md).
 
 Delivery sequence:
 
@@ -47,16 +53,16 @@ M6 is the usable generation milestone. It is not completion of full V1, which al
 
 ## 4. M1 — Stitch design before implementation
 
-Use [UI_DESIGN_BRIEF.md](UI_DESIGN_BRIEF.md) as the prompt and review checklist. Stitch is available in this workspace; the owner can create designs directly or ask the agent to generate them.
+The static UI baseline is accepted with mandatory corrections recorded in [UI_DESIGN.md](UI_DESIGN.md). Use that handoff for selected screen IDs and feature acceptance requirements. The Stitch brief is historical. No further broad design-generation round is required; verify interactions and remaining states in their implementation slices.
 
 ### Tasks
 
 1. Establish app navigation and the project step flow: Brief → Storyboard → Preview → Export → Publish/finish.
 2. Generate the project dashboard and storyboard workspace first. These determine the shell, density and editing pattern.
 3. Review that direction before generating brief, preview, export, settings and phase-2 publishing screens.
-4. Specify empty/loading/error/stale/conflict/cleared states alongside happy-path screens. Include confirmation dialogs for export, publishing and cleanup.
+4. Specify empty/loading/error/stale/conflict/cleared states alongside happy-path screens. Export and publishing require explicit review/actions; do not add redundant confirmation dialogs. Cleanup and account disconnect use confirmation dialogs.
 5. Create desktop and narrow-screen examples; long Hindi strings must remain readable.
-6. Record screen IDs/links, selected variants, design tokens and component inventory in `docs/UI_DESIGN.md` when designs exist. Export approved reference assets into `design/` if useful; do not pretend generated HTML is a production implementation.
+6. Selected screen IDs, provisional tokens and corrections are recorded in [UI_DESIGN.md](UI_DESIGN.md). Finalize shared components and application typography in F01; generated HTML is not a production implementation.
 7. Walk through one complete sample and a failed/retried generation with the owner. Resolve UX questions and update the API contract if the design reveals missing data.
 
 ### Acceptance
@@ -123,13 +129,13 @@ MongoDB URI/database, owner email, Google OAuth client ID/secret and exact local
 
 ### Acceptance
 
-A prompt plus notes becomes an editable Hindi storyboard; one scene can be regenerated without changing the others. Invalid layout references are rejected. A late planner response cannot overwrite newer edits. Approval is bound to the revision actually reviewed.
+A prompt plus notes becomes an editable storyboard in the selected Hindi or English language; one scene can be regenerated without changing the others. Invalid layout references are rejected. A late planner response cannot overwrite newer edits. Approval is bound to the revision actually reviewed.
 
 ## 8. M5 — narration, timing and preview
 
 ### Tasks
 
-- Move from prototype whole-script synthesis to sequential per-scene synthesis using the configurable George voice as the initial default.
+- Move from prototype whole-script synthesis to sequential per-scene synthesis using configured language-specific male voices. George is accepted for the sample only; verify production voice configuration for both languages.
 - Include all voice/model/settings/text/override/output parameters in cache fingerprints. Reuse only retained assets in the same project epoch.
 - Reserve asset keys before uploads; persist operation outcomes and original/normalized alignment so local processing failures do not trigger duplicate TTS.
 - Measure actual media duration; build frame-based captions and scene boundaries using shared timing schemas.
@@ -140,7 +146,7 @@ A prompt plus notes becomes an editable Hindi storyboard; one scene can be regen
 
 ### Acceptance
 
-Hindi speech/captions/graphics remain synchronized. One narration edit regenerates only affected speech; a visual-only edit reuses audio. Long previews explain the export duration limit. Playback survives renewed signed URLs. Previous successful media remains intact if a replacement fails.
+Hindi and English speech/captions/graphics remain synchronized. One narration edit regenerates only affected speech; a visual-only edit reuses audio. Long previews explain the export duration limit. Playback survives renewed signed URLs. Previous successful media remains intact if a replacement fails.
 
 ## 9. M6 — export, recovery and cleanup
 
@@ -148,11 +154,11 @@ Hindi speech/captions/graphics remain synchronized. One narration edit regenerat
 
 - Connect the approved-preview action to an export approval, deduplicated job and pinned renderer build.
 - Render H.264/AAC portrait MP4 plus selected cover frame; verify codecs, duration, dimensions, frame rate, audio presence and decodability before ready state.
-- Expose export history/download and preserve the exact approved input while the owner continues editing.
-- Complete job cancellation, safe retry, unknown-outcome handling and reconciliation. Fences protect DB commits; remote operations must still be resolved separately.
+- Expose export history/download and preserve the exact approved input independently of later edits. Do not expose editing controls in the active export UI. Page arrival/reload never starts rendering.
+- Complete backend job cancellation protections, safe retry, unknown-outcome handling and reconciliation without adding active-export cancel controls. Fences protect DB commits; remote operations must still be resolved separately.
 - Add personal usage summaries that distinguish raw text length, measured provider units, estimates and unknown costs.
 - Implement explicit completion confirmation, epoch closing, consumer draining, outstanding write expiry, asset deletion and residual prefix scans.
-- Implement media-cleared UI and reopen/new-epoch regeneration.
+- Implement media-cleared UI and explicit reopen/new-epoch generation. This is new approved work, not restoration of deleted files; no automatic regeneration.
 - Add protected periodic reconciliation only after verifying scheduler availability and costs; do not depend on browser polling for recovery.
 
 ### Acceptance
@@ -206,6 +212,8 @@ Repository layout may be adjusted during the Next.js scaffold, but browser/serve
 
 ## 13. Verification strategy
 
+Owner testing preference: run automated checks during implementation, then supply manual scenarios and expected outcomes. The owner performs manual testing; do not independently perform manual browser/UI or exploratory live acceptance checks after development. Record this distinction in PROJECT_STATUS.md.
+
 | Layer | Checks |
 | --- | --- |
 | Domain | Canonical fingerprints, revision conflicts, approval hashes, Hindi timing, legal state transitions |
@@ -224,6 +232,16 @@ No fixed delivery date is promised before hosted execution and platform access a
 
 Before M2: confirm Vercel/Workflow/Sandbox allowance, R2 designation and development access. Before M3: Google OAuth and Atlas settings. Before M7: Meta/YouTube account permissions and OAuth configuration. These are setup checks, not reasons to delay UI design.
 
-UI language is proposed as English controls with Hindi content editing and video output. The Stitch review can change this before implementation. Light neutral application chrome with a restrained green accent is a proposed starting direction; the approved video's forest-green theme remains a video theme, not a requirement that every dashboard screen be dark green.
+UI language starts with English controls and selectable Hindi or English video content/output. Video typography is selected: Inter for English video text, Noto Sans Devanagari for Hindi video text/captions. Finalize application fonts at the F01 visual checkpoint. The accepted visual baseline uses light neutral surfaces, a restrained indigo accent and minimal decoration. The platform is generic across topics; individual video themes remain independent of app colors. Static screens have been reviewed; implementation must satisfy the corrections in the UI handoff.
 
-Next action: use the Stitch brief to design and review the dashboard and storyboard workspace. Then complete the remaining key screens and approve the design before M2/M3 implementation begins.
+Implementation go-ahead is recorded. F01 is accepted. F02 is implemented with live owner-session verification pending; F03–F06 provide persistence and hosted feasibility before completing the editor. UI_DESIGN requirements UX01–UX13 are mapped to the responsible features and must be demonstrated before closing those features. No deployment has occurred.
+
+## Fixed project language (V1 decision)
+
+Support Hindi (`hi-IN`, default) and English (`en-IN`), one language per project. Select before the first Save draft or Generate storyboard action. That action creates the project and locks its language permanently, including while still a draft. Show language read-only thereafter; a different language requires a new project. Narration, captions, and on-screen text follow the selection; prompts may use either language and application controls remain English. Resolve a configured male voice for each language. V1 has no language-change or translation workflow.
+
+Implement selection/locking with project creation, then shared server validation before planning. Test both locale paths, same-language saves, rejected changes on drafts and later stages, revision adoption, and cleanup/regeneration. Verify failure causes no provider calls or new revisions.
+
+## Delivery update — 2 December 2026
+
+The owner authorizes related features to be implemented together without repeated permission. Deliver meaningful browser-testable milestones; the agent performs migrations and automated checks, while the owner tests UI workflows. F07/F08 drafts now follow F03 directly because saving ideas does not require hosted rendering. F06 remains a production-export prerequisite. See PROJECT_STATUS.md for current evidence.

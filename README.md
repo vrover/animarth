@@ -1,8 +1,20 @@
 # Animarth
 
-Personal Hindi motion-graphics explainer prototype. App branding lives in `src/config/brand.ts`.
+Personal motion-graphics explainer platform targeting Hindi and English. The current local prototype demonstrates Hindi; Hindi/English selection is planned at project creation, defaulting to Hindi and locked thereafter. A different language requires a new project. App branding lives in `src/config/brand.ts`.
 
-This checkout currently implements the local sample pipeline, not the hosted SaaS application.
+This checkout implements the local sample pipeline, accepted F01 shell/F02 Google owner authentication, and F03 database foundations awaiting owner-run migration verification. Saved-project UI, hosted generation and publishing are not connected yet.
+
+## Application preview
+
+Run `npm ci`, then `npm run dev` and open [local sign-in](http://localhost:3000/sign-in). Use the exact origin configured in `BETTER_AUTH_URL`; `localhost` and `127.0.0.1` have different cookies and origins. The server binds to loopback. Projects, Usage and Settings now require the authorized Google account. Unavailable generation actions remain explicitly disabled or labeled.
+
+Run `npm run build` for a production build and `npm start` to preview it locally. Hosted setup and release verification remain pending. Local Remotion assets under `/generated/` are blocked by the application proxy.
+
+Configure the ignored `.env.local` using `.env.example`. See [Google sign-in setup and verification](docs/F02_AUTHENTICATION.md); no passwords or API keys belong in Git. Public auth browser tests use isolated fake configuration and never call live Google/Atlas.
+
+Before starting against a fresh database, run `npm run db:plan`, review its output, then `npm run db:migrate` and `npm run db:check`. Database changes are explicit; request handlers do not apply the foundation migration. See [F03 manual testing scenarios](docs/F03_DATABASE_FOUNDATIONS.md). The agent runs automated checks; manual testing is performed by the owner.
+
+See [F01 implementation and verification](docs/F01_APP_SHELL.md) for browser checks, screenshots and remaining work.
 
 ## Local sample
 
@@ -34,14 +46,19 @@ Captions and scene boundaries derive from ElevenLabs original-text character ali
 
 ## Design documents
 
+- [Current project status and progress tracker](docs/PROJECT_STATUS.md)
 - [Product requirements](docs/PRD.md)
 - [System design](docs/SYSTEM_DESIGN.md)
 - [Database design](docs/DB_DESIGN.md)
 - [API design](docs/API_DESIGN.md)
 - [Sample pipeline](docs/SAMPLE_PIPELINE.md)
 - [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
-- [Stitch UI design brief](docs/UI_DESIGN_BRIEF.md)
+- [Progressive feature backlog](docs/FEATURE_BACKLOG.md)
+- [UI design handoff and implementation corrections](docs/UI_DESIGN.md)
+- [Historical Stitch UI design brief](docs/UI_DESIGN_BRIEF.md)
 
-The owner accepted the first sample on 1 December 2026. This baseline includes the prototype, design contracts, implementation plan and Stitch brief. UI review comes before application implementation; the hosted application is not implemented.
+The UI handoff records selected screens and required corrections for a general-purpose interface. Application fonts will be finalized in F01. Inter and Noto Sans Devanagari are confirmed for video typography only. Gemini Interactions API is selected for the app; the local sample still uses `generateContent` until implementation.
+
+The owner accepted the first sample on 1 December 2026 and F01 on 2 December 2026. F02 is ready for live sign-in verification; F03 database foundations follow. The hosted application is not implemented.
 
 For the first sample, Gemini 3.8 Flash returned two service errors; Gemini 3.5 Flash generated the plan. To reuse that planner cache, run `npm run sample:plan -- --model=gemini-3.5-flash`. The configured default remains unchanged. `node scripts/review-sample.mjs` records the sample-specific editorial pass before narration.

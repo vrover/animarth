@@ -6,6 +6,8 @@ Related: [Database design](DB_DESIGN.md) · [System design](SYSTEM_DESIGN.md) ·
 
 ## 1. Boundary and workflow
 
+Gemini provider integration uses Interactions API with structured output and stateless `store:false` calls initially. This is a server adapter detail; the browser calls the application planning routes below. MongoDB retains immutable revision context. The existing local `generateContent` script has not yet been migrated. Capture the actual model, provider identifier and usage; do not assume endpoint changes solve model availability errors.
+
 Next.js route handlers run on Node.js. The browser sends small JSON commands, receives IDs, and polls jobs. Gemini, ElevenLabs, R2 and publishing credentials remain server-side. Remotion Player consumes validated composition data; Sandbox renders MP4s in background workflows.
 
 ```mermaid
@@ -181,9 +183,9 @@ The details below define body fields; examples use symbolic UUID placeholders fo
 
 ## 5. Owner and capability reads
 
-`GET /api/me` returns owner ID, display name, verified email, locale `hi-IN`, time zone `Asia/Calcutta`, and selected defaults. It never returns provider keys.
+`GET /api/me` returns owner ID, display name, verified email, UI locale `en`, `defaultVideoLanguage` (`hi-IN` for V1 new-project forms), time zone `Asia/Calcutta`, and selected defaults. It never returns provider keys.
 
-`GET /api/capabilities` returns versioned layout descriptors/parameter JSON schemas, theme IDs, supported output profile, duration/scene/input limits, allowed planner choices, configured voice display metadata, and flags for publishing/render availability. Reading it does not trigger billable provider requests. It must distinguish configured features from account-validated capabilities.
+`GET /api/capabilities` returns versioned layout descriptors/parameter JSON schemas, theme IDs, supported output profile, duration/scene/input limits, allowed planner choices, configured voice display metadata per language, supported video languages (`hi-IN`, `en-IN`), and flags for publishing/render availability. Reading it does not trigger billable provider requests. It must distinguish configured features from account-validated capabilities.
 
 Initial defaults: 30–60 seconds with a 60-second export cap, 12 scenes maximum, and one active expensive generation job. George is the initial voice from the accepted sample. Model selection is explicit; do not silently change model/voice on a provider failure.
 
@@ -206,7 +208,9 @@ Initial defaults: 30–60 seconds with a 60-second export cap, 12 scenes maximum
 }
 ```
 
-`title` and sources optional; topic/audience required. Missing title uses a deterministic topic-derived placeholder, not an extra AI call. Server creates source IDs, snapshots default theme/voice, starts epoch 1, and creates revision 1 with empty scenes. Returns 201 `ProjectDetail`.
+`title`, audience, takeaway and sources are optional; topic is required. Omitted audience/takeaway become empty strings. Missing title uses a deterministic topic-derived placeholder, not an extra AI call. Server creates source IDs, snapshots default theme, starts epoch 1, and creates revision 1 with empty scenes. Drafts may have `voice:null`; narration requires a resolved language-specific voice.
+
+Implemented draft subset (2 December 2026): POST/GET projects, GET/PATCH project, and GET revision summaries. PATCH currently requires a complete form replacement (`changes: {title, brief, sources}`); other content patches are not yet accepted. Project DTO currently includes id, title, language, currentRevisionId/number, lastActivityAt and content. PATCH returns `{project}`. History returns the latest 50 summaries; full snapshot browsing, pagination and adoption remain planned. List currently supports limit/cursor only. These limits do not imply the entire endpoint inventory is implemented.
 
 ### Read and save
 
@@ -453,3 +457,11 @@ Do not automatically connect the next paid/provider stage merely because the pre
 - Assert no secrets/signed URLs enter general logs, public DTOs, planner inputs or immutable snapshots.
 
 These checks follow the implementation. No hosted DB/API or publishing routes were deployed as part of this design task.
+
+## Fixed project language (V1 decision)
+
+Support Hindi (`hi-IN`, default) and English (`en-IN`), one language per project. Select before the first Save draft or Generate storyboard action. That action creates the project and locks its language permanently, including while still a draft. Show language read-only thereafter; a different language requires a new project. Narration, captions, and on-screen text follow the selection; prompts may use either language and application controls remain English. Resolve a configured male voice for each language. V1 has no language-change or translation workflow.
+
+Creation requires `brief.language` with either supported locale; the form submits Hindi explicitly by default. Store `project.language`, copy it to revision 1, and resolve language-specific voice defaults. Return language in project summaries/details. Unsupported creation values return 422 validation errors.
+
+For complete brief replacements, accept the same language but reject a changed value with HTTP 422, code `PROJECT_LANGUAGE_IMMUTABLE`, field `brief.language`, and message: "Language cannot be changed after creating the project. Create a new project to use another language." Reject before revisions or jobs are created. Validate matching voice language. Planner instructions cannot override language; reject mismatched results before persistence. Enforce the same invariant during adoption, scene regeneration, and media regeneration.

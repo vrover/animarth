@@ -6,11 +6,15 @@ Related: [PRD](PRD.md) · [System design](SYSTEM_DESIGN.md) · [API design](API_
 
 ## 1. Scope and decisions
 
+Implementation update (F03, 2 December 2026): shared connections, owner-scoped project reads and explicit plan/migrate/check commands are implemented. Initial migration covers owners/projects validators and required auth/owner/project indexes. Later features add their own collection schemas/indexes; the full collection design below is not yet implemented. See [F03 handoff](F03_DATABASE_FOUNDATIONS.md). The owner will apply and verify the live migration.
+
+Planner interface is Gemini Interactions API, initially stateless with `store:false`. Revision snapshots supply request context; MongoDB remains authoritative. Store returned interaction/request IDs in operation provenance when available, but do not depend on remote conversation retention or `previous_interaction_id` for reconstruction. Provider model remains separately configurable.
+
 MongoDB Atlas stores application metadata and durable operation records. R2 stores audio, alignment files, cover images, and MP4s. Vercel Workflows executes jobs; MongoDB is not the workflow engine. This design supports the single owner in V1 while consistently scoping records by owner.
 
 The owner accepted the 42-second Hindi sample on 1 December 2026. The prototype used one narration request; the application uses **per-scene audio** to support editing and reuse. Store a narration strategy version so a future whole-script strategy does not require redesigning the database.
 
-Implementation defaults: Hindi, George as the initial configurable voice, 1080 × 1920 at 30 fps, target 30–60 seconds, export maximum 60 seconds, one active expensive generation job per owner. The duration limit is an application default, not a platform limit. Long previews remain reviewable but must be shortened before export. Gemini 3.8 remains configured; 3.5 produced the accepted sample. Persist the model actually used and never silently substitute it.
+Implementation defaults: Hindi (English selectable), configurable male voice per language (George accepted for the sample), 1080 × 1920 at 30 fps, target 30–60 seconds, export maximum 60 seconds, one active expensive generation job per owner. The duration limit is an application default, not a platform limit. Long previews remain reviewable but must be shortened before export. Gemini 3.8 remains configured; 3.5 produced the accepted sample. Persist the model actually used and never silently substitute it.
 
 No billing, subscription, customer quota, team, or credit-ledger collections in V1. Usage records are for personal consumption and diagnostics.
 
@@ -70,6 +74,8 @@ One app owner document: `authUserId`, `authProvider: "google"`, `authSubject`, `
 
 Bootstrap only after Google identity and verified email match the configured allowlist. Bind the resulting provider subject. Subsequent requests require an enabled owner and matching auth user; never trust a client-provided owner ID. Changes to the allowlist are deployment configuration, not a public API.
 
+F02 implementation: owner `_id` remains a UUID v4. A unique `slot: "primary"` field serializes first-owner bootstrap in this single-owner V1. `$setOnInsert` never replaces an existing identity or re-enables a disabled owner. Bootstrap occurs only after a verified persisted Google session is read, not inside a potentially rolled-back OAuth transaction. F02 initializes the minimal auth/owner indexes; F03 owns the remaining application schema/index migration work. See [F02 implementation notes](F02_AUTHENTICATION.md).
+
 Keep API keys in server environment secrets. They do not belong in owner records. Better Auth session/account secrets remain within its adapter boundary. Verify its actual indexes after initialization before permitting sign-in. [Better Auth MongoDB adapter](https://better-auth.com/docs/adapters/mongo).
 
 ### 4.2 `projects`
@@ -100,16 +106,17 @@ type RevisionContent = {
   title: string;
   brief: {
     topic: string; audience: string; takeaway?: string;
-    language: 'hi-IN'; targetSeconds: number;
+    language: 'hi-IN' | 'en-IN'; targetSeconds: number;
     agriculture?: { crop?: string; location?: string; growthStage?: string; advisoryDate?: string };
   };
   sources: Array<{ sourceId: string; title: string; text: string; url?: string }>;
   hooks: Array<{ hookId: string; text: string }>;
   selectedHookId?: string;
   theme: { id: string; version: number };
-  voice: {
+  // Saved briefs may be unconfigured; narration requires a resolved voice.
+  voice: null | {
     provider: 'elevenlabs'; voiceId: string; modelId: string;
-    languageCode: 'hi'; stability: number; similarityBoost: number;
+    languageCode: 'hi' | 'en'; stability: number; similarityBoost: number;
     style: number; speakerBoost: boolean;
     outputFormat: 'mp3_44100_128'; strategyVersion: 'per-scene-v1';
   };
@@ -315,3 +322,9 @@ The API may return a queued/waiting cleanup job even when deletion is blocked. A
 10. Usage observations are deduplicated without treating unknown costs as zero.
 
 These are acceptance scenarios for implementation, not claims that Atlas or hosted workflow tests have already run.
+
+## Fixed project language (V1 decision)
+
+Support Hindi (`hi-IN`, default) and English (`en-IN`), one language per project. Select before the first Save draft or Generate storyboard action. That action creates the project and locks its language permanently, including while still a draft. Show language read-only thereafter; a different language requires a new project. Narration, captions, and on-screen text follow the selection; prompts may use either language and application controls remain English. Resolve a configured male voice for each language. V1 has no language-change or translation workflow.
+
+Add required immutable `projects.language: "hi-IN" | "en-IN"`, set atomically with revision 1. This is authoritative. Every revision snapshot `content.brief.language` must match it; `voice.languageCode` must match (`hi` / `en`). Enforce this in the shared revision writer for saves, planner proposals, scene regeneration, and adoption before persistence or job dispatch. MongoDB enum validation alone cannot enforce immutability or cross-document equality. Cleanup preserves this field.
