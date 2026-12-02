@@ -11,6 +11,7 @@
     "db:plan": "node --env-file=.env.local --import tsx scripts/database.ts plan",
     "db:migrate": "node --env-file=.env.local --import tsx scripts/database.ts migrate",
     "db:check": "node --env-file=.env.local --import tsx scripts/database.ts check",
+    "r2:check": "node --conditions=react-server --env-file=.env.local --import tsx scripts/check-r2.ts",
     "preflight": "node --env-file=.env.local scripts/preflight.mjs",
     "sample:plan": "node --env-file=.env.local scripts/plan.mjs",
     "sample:voice": "node --env-file=.env.local scripts/narrate.mjs",
@@ -20,6 +21,8 @@
     "test": "node --test tests/*.test.mjs && node --import tsx --test tests/auth/*.test.ts tests/db/*.test.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1183.0",
+    "@aws-sdk/s3-request-presigner": "3.1183.0",
     "@better-auth/mongo-adapter": "1.7.29",
     "@fontsource/inter": "5.3.0",
     "@fontsource/noto-sans-devanagari": "5.3.0",
