@@ -4,8 +4,11 @@ import {useEffect, useRef, useState} from 'react';
 import type {ProjectView} from '../lib/projects';
 import {alternatePlannerModel, type PlanStatus} from '../lib/storyboard';
 import {Button} from './ui';
+import {ScenePreview, StoryboardEditor} from './storyboard-editor';
 
-export function StoryboardPlanner({project, canGenerate}: {project: ProjectView; canGenerate: boolean}) {
+export function StoryboardPlanner({project, canGenerate, onDirtyChange}: {
+  project: ProjectView; canGenerate: boolean; onDirtyChange: (dirty: boolean) => void;
+}) {
   const [job, setJob] = useState<PlanStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -87,18 +90,16 @@ export function StoryboardPlanner({project, canGenerate}: {project: ProjectView;
         Try Gemini 3.8 Flash
       </Button>}
     {job?.storyboard && <p className="helper">Generated with {job.model}</p>}
-    {job?.storyboard && <>
+    <StoryboardEditor key={project.currentRevisionId} project={project} canEdit={canGenerate} generated={job} onDirtyChange={onDirtyChange}/>
+    {job?.storyboard && <details className="generated-storyboard">
+      <summary>Original generated storyboard</summary>
       {!isCurrent && <p role="status">This storyboard uses an older saved brief. Generate again to use your latest changes.</p>}
       <p><strong>Hook</strong><br/>{job.storyboard.hook}</p>
       <ol className="storyboard-scenes">
         {job.storyboard.scenes.map((scene, index) => <li key={index}>
-          <h3>{scene.title}</h3>
-          <p>{scene.narration}</p>
-          <p><strong>Visual · {scene.layout}</strong><br/>{scene.visualDescription}</p>
-          {scene.labels.length > 0 && <p className="helper">On screen · {scene.labels.join(' · ')}</p>}
-          {scene.sourceNumbers.length > 0 && <p className="helper">Source notes · {scene.sourceNumbers.join(', ')}</p>}
+          <ScenePreview scene={scene}/>
         </li>)}
       </ol>
-    </>}
+    </details>}
   </section>;
 }

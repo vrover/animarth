@@ -7,6 +7,7 @@ import {acceptPlan, dispatchPlan, executePlan, latestPlan} from '../src/server/p
 import {validateBrief} from '../src/lib/projects';
 import {generatePlan, parseStoryboard} from '../src/server/gemini-plan';
 import {alternatePlannerModel, defaultPlannerModel} from '../src/lib/storyboard';
+import {editStoryboard, readStoryboard} from '../src/server/storyboard-store';
 
 const connection = await connectDatabase(readDatabaseConfig());
 const owner = randomUUID();
@@ -104,6 +105,44 @@ try {
   const alternateResult = await latestPlan(connection, owner, project.id, alternate._id);
   assert.equal(alternateResult?.state, 'succeeded');
   assert.equal(alternateResult.provider?.model, alternatePlannerModel);
+
+  stage = 'editable storyboard and exact approval';
+  const scope = {ownerId: owner, projectId: project.id, briefRevisionId: changed.project.currentRevisionId};
+  const original = await editStoryboard(connection, scope, randomUUID(), {kind: 'open', jobId: alternate._id});
+  const edit = {kind: 'save', versionId: original.id, content: {...original.content,
+    hook: 'How rain returns', scenes: [...original.content.scenes].reverse()}} as const;
+  const saveKey = randomUUID();
+  const saved = await editStoryboard(connection, scope, saveKey, edit);
+  assert.equal(saved.number, 2);
+  assert.equal(saved.content.scenes[0].id, original.content.scenes.at(-1)?.id);
+  assert.equal((await editStoryboard(connection, scope, saveKey, edit)).id, saved.id);
+  await assert.rejects(editStoryboard(connection, scope, randomUUID(), {kind: 'approve', versionId: original.id, hash: original.hash}), /changed/);
+  await assert.rejects(editStoryboard(connection, scope, randomUUID(), {kind: 'approve', versionId: saved.id, hash: original.hash}), /changed/);
+  assert.equal((await editStoryboard(connection, scope, randomUUID(), {kind: 'approve', versionId: saved.id, hash: saved.hash})).approved, true);
+  assert.equal(await readStoryboard(connection.db, {...scope, ownerId: randomUUID()}), null);
+
+  stage = 'scene regeneration and explicit apply';
+  const target = {versionId: saved.id, sceneId: saved.content.scenes[1].id, direction: 'Explain the cycle in everyday words.'};
+  const candidate = {...scene, title: 'Where water goes', narration: 'A puddle shrinks as water becomes vapour.'};
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(String(init?.body));
+    assert.equal(JSON.parse(body.input).selectedSceneId, target.sceneId);
+    assert.equal(body.response_format.schema.properties.scenes, undefined);
+    return Response.json({status: 'completed', steps: [{type: 'model_output', content: [{type: 'text', text: JSON.stringify(candidate)}]}]});
+  };
+  const proposal = await acceptPlan(connection, owner, project.id, scope.briefRevisionId, randomUUID(), undefined, target);
+  await executePlan(connection, proposal._id);
+  assert.equal((await latestPlan(connection, owner, project.id, undefined, true))?.proposal?.title, candidate.title);
+  assert.equal((await latestPlan(connection, owner, project.id))?._id, alternate._id);
+  assert.equal((await readStoryboard(connection.db, scope))?.id, saved.id);
+  const applied = await editStoryboard(connection, scope, randomUUID(), {kind: 'apply', versionId: saved.id, jobId: proposal._id});
+  assert.equal(applied.approved, false);
+  assert.deepEqual(applied.content.scenes[1], {...candidate, id: target.sceneId});
+  assert.deepEqual(applied.content.scenes[0], saved.content.scenes[0]);
+  assert.deepEqual(applied.content.scenes[2], saved.content.scenes[2]);
+  await assert.rejects(editStoryboard(connection, scope, randomUUID(), {kind: 'apply', versionId: applied.id, jobId: proposal._id}), /changed/);
+  await saveProject(connection, owner, randomUUID(), {...input, title: 'Brief changed again'}, {id: project.id, expectedRevisionId: scope.briefRevisionId});
+  await assert.rejects(editStoryboard(connection, scope, randomUUID(), {kind: 'approve', versionId: applied.id, hash: applied.hash}), /changed/);
   console.log('Planning check passed. No AI credits used.');
 } catch {
   console.error(`Planning check failed at ${stage}.`);
@@ -112,7 +151,7 @@ try {
   globalThis.fetch = realFetch;
   try {
     await connection.db.collection<{_id: string}>('planningSlots').deleteOne({_id: owner});
-    for (const name of ['planningJobs', 'commands', 'revisions', 'projects']) {
+    for (const name of ['storyboardApprovals', 'storyboardRevisions', 'storyboardHeads', 'planningJobs', 'commands', 'revisions', 'projects']) {
       await connection.db.collection(name).deleteMany({ownerId: owner});
     }
   } finally {await connection.client.close();}

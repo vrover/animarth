@@ -10,12 +10,12 @@ Delivery/testing policy (owner instruction, 2 December 2026): group related feat
 
 | Area | Current status |
 | --- | --- |
-| Phase | Owner confirmed live storyboard generation for Hindi and English. Storyboard review and editing are next |
+| Phase | Storyboard editing, scene alternatives, and approval ready for owner browser review |
 | Working software | Local Next.js app with saved briefs, Gemini storyboard planning, and durable Workflow execution |
 | Application features | F01–F04 complete. F07/F08 brief milestone accepted. F09/F10 generation accepted for both languages. F05 remains in review for dispatch reconciliation |
 | UI | Saved Hindi and English briefs, autosave, conflict review, recent revision history and read-only storyboard progress/results |
-| Current work | Owner’s live Hindi and English storyboard verification recorded |
-| Next implementation slice | F11–F13 storyboard editing, individual scene regeneration, and approval of the saved revision. Narration and caption timing follow |
+| Current work | Owner browser handoff for the storyboard editor; see [milestone](F11_F12_F13_STORYBOARD_EDITOR.md) |
+| Next implementation slice | ElevenLabs narration from the approved storyboard and timestamps for captions. Hosted rendering proof remains required for export |
 | Deployment | No hosted application deployment verified |
 | Blocking implementation now | No known blocker for storyboard editing. Hosted Workflow and rendering remain unverified |
 | Repository | The prototype baseline was pushed. Workspace code, milestone documentation and storage are tracked in separate local commits |
@@ -52,9 +52,9 @@ Statuses: **Not started**, **In progress**, **Blocked**, **In review**, **Comple
 | F08 | Autosave/revision history | Complete for brief milestone | Owner confirmed browser milestone works. Full snapshot browsing/adoption remains planned | [Evidence](F07_F08_PROJECT_DRAFTS.md) |
 | F09 | Gemini Interactions adapter | Complete | Owner confirmed live Flash-Lite generation for Hindi and English. Stateless request, validation, and usage capture checked against a fixture | [Evidence](F05_F09_F10_STORYBOARD_PLANNING.md) |
 | F10 | Full storyboard generation | Complete | Owner reported completed storyboards on both existing briefs. Automated checks cover failure recovery and preservation of newer briefs | [Evidence](F05_F09_F10_STORYBOARD_PLANNING.md) |
-| F11 | Scene editor/layout registry | Not started | Generic layouts, semantic illustration IDs, safe editing/reordering | — |
-| F12 | Scene regeneration/proposals | Not started | Isolated regeneration; safe adoption of late results | — |
-| F13 | Storyboard approval | Not started | Explicit review tied to exact saved revision | — |
+| F11 | Scene editor/layout registry | In review | Adopt generated plans, edit and reorder existing scenes, select existing layouts, and save immutable versions. Owner browser check pending | [Evidence](F11_F12_F13_STORYBOARD_EDITOR.md) |
+| F12 | Scene regeneration/proposals | In review | Durable scene-only regeneration, comparison and explicit apply. Older proposals cannot replace current content. Live browser check pending | [Evidence](F11_F12_F13_STORYBOARD_EDITOR.md) |
+| F13 | Storyboard approval | In review | Approval binds the saved storyboard version and hash to its brief. Owner browser check pending | [Evidence](F11_F12_F13_STORYBOARD_EDITOR.md) |
 | F14 | Per-scene narration | Not started | Verified male Hindi/English voices, scene audio and alignment | — |
 | F15 | Audio reuse/pronunciation | Not started | Correct cache fingerprints and selective synthesis | — |
 | F16 | Captions/timing correction | Not started | Editable timing/text, Hindi shaping and audio reuse | — |

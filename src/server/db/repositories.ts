@@ -3,6 +3,7 @@ import type {OwnerBinding} from '../auth/policy';
 import {uuidPattern} from './schema';
 
 export type ProjectRecord = {
+  storyboardMutation?: number;
   _id: string; schemaVersion: 1; ownerId: string; title: string; language: 'hi-IN' | 'en-IN';
   createdAt: Date; updatedAt: Date; lastActivityAt: Date; currentRevisionId: string;
   currentRevisionNumber: number; nextRevisionNumber: number; mediaEpoch: number;

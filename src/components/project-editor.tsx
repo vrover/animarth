@@ -17,6 +17,7 @@ export function ProjectEditor({initial}: {initial?: ProjectView}) {
   const [saved, setSaved] = useState(JSON.stringify(initial ? inputFrom(initial) : empty));
   const [status, setStatus] = useState(initial ? 'All changes saved' : 'Unsaved draft');
   const [busy, setBusy] = useState(false);
+  const [storyboardDirty, setStoryboardDirty] = useState(false);
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
   const [latest, setLatest] = useState<ProjectView>();
@@ -38,7 +39,7 @@ export function ProjectEditor({initial}: {initial?: ProjectView}) {
   }, [dirty, busy]);
 
   async function save() {
-    if (inFlight.current || conflict) return;
+    if (inFlight.current || conflict || storyboardDirty) return;
     let input: BriefInput;
     try {input = validateBrief(current.current);} catch (e) {setError((e as Error).message); setStatus('Not saved'); return;}
     const snapshot = JSON.stringify(current.current);
@@ -65,7 +66,7 @@ export function ProjectEditor({initial}: {initial?: ProjectView}) {
     finally {inFlight.current = false; setBusy(false);}
   }
   useEffect(() => {
-    if (!project || !dirty || busy || conflict || error) return;
+    if (!project || !dirty || busy || conflict || error || storyboardDirty) return;
     const timer = window.setTimeout(() => {void save();}, 1000);
     return () => window.clearTimeout(timer);
   });
@@ -87,13 +88,14 @@ export function ProjectEditor({initial}: {initial?: ProjectView}) {
   const brief = <K extends keyof BriefInput['brief']>(key: K, value: BriefInput['brief'][K]) => update({...form, brief: {...form.brief, [key]: value}});
   return <>
     <Link href="/projects" className="back-link"><ArrowLeft size={16}/> All projects</Link>
-    <PageHeader title={project ? 'Your video brief' : 'Start with an idea'} description="Give your story a clear direction. Keep it simple; refine it as you go." action={<Button onClick={() => void save()} disabled={busy || conflict || (!!project && !dirty && !error)}><Save size={16}/>{busy ? 'Saving…' : project ? 'Save changes' : 'Save draft'}</Button>}/>
+    <PageHeader title={project ? 'Your video brief' : 'Start with an idea'} description="Give your story a clear direction. Keep it simple; refine it as you go." action={<Button onClick={() => void save()} disabled={busy || conflict || storyboardDirty || (!!project && !dirty && !error)}><Save size={16}/>{busy ? 'Saving…' : project ? 'Save changes' : 'Save draft'}</Button>}/>
     <nav className="pipeline-steps" aria-label="Video stages"><strong aria-current="step">1 · Brief</strong><span>2 · Storyboard</span><span>3 · Preview</span><span>4 · Export</span><span>5 · Publish</span></nav>
     <div className="editor-grid"><section className="panel brief-panel">
       <div className="section-heading"><h2>The idea</h2><span role="status" aria-live="polite">{status}{project ? ` · v${project.currentRevisionNumber}` : ''}</span></div>
       {error && <div className="draft-error" role="alert"><p>{error}</p>{!conflict && <Button variant="secondary" onClick={() => void save()} disabled={busy}>Retry save</Button>}{conflict && <Button variant="secondary" onClick={() => void inspectLatest()}>Review latest version</Button>}</div>}
       {latest && <section className="conflict-review"><h3>Latest saved draft · v{latest.currentRevisionNumber}</h3><pre>{JSON.stringify(inputFrom(latest), null, 2)}</pre><p>Your edits remain in the form below. Reapply them to create a new revision, or discard them and load this saved version.</p><div className="draft-actions"><Button onClick={() => resolveConflict(true)}>Reapply my edits</Button><Button variant="secondary" onClick={() => {if (confirm('Discard your unsaved edits and load the latest saved draft?')) resolveConflict(false);}}>Discard edits and load latest</Button></div></section>}
-      <fieldset disabled={!project && (busy || pending.current !== null)} className="brief-fields">
+      {storyboardDirty && <p className="helper">Save your storyboard changes before editing the brief.</p>}
+      <fieldset disabled={storyboardDirty || (!project && (busy || pending.current !== null))} className="brief-fields">
         <label>Project title <span className="helper">(optional)</span><input value={form.title} maxLength={120} onChange={e => update({...form, title: e.target.value})} placeholder="Give your idea a name" /></label>
         <label>What would you like to explain? <span aria-hidden="true">*</span><textarea required rows={4} maxLength={500} value={form.brief.topic} onChange={e => brief('topic', e.target.value)} placeholder="For example, explain how solar panels turn sunlight into electricity."/><span className="helper">{[...form.brief.topic].length}/500 characters</span></label>
         <div className="field-pair"><label>Video language<select disabled={locked || busy} value={form.brief.language} onChange={e => brief('language', e.target.value as BriefInput['brief']['language'])}><option value="hi-IN">Hindi · हिन्दी</option><option value="en-IN">English</option></select></label><label>Target duration<select value={form.brief.targetSeconds} onChange={e => brief('targetSeconds', Number(e.target.value))}>{[30,45,60].map(n => <option key={n} value={n}>{n} seconds</option>)}</select></label></div>
@@ -105,6 +107,6 @@ export function ProjectEditor({initial}: {initial?: ProjectView}) {
         <Button variant="secondary" disabled={form.sources.length >= 10} onClick={() => update({...form, sources: [...form.sources, {title: '', text: ''}]})}><Plus size={16}/>Add source notes</Button>
       </fieldset>
     </section><aside className="editor-aside"><section className="panel"><Badge>Animated explainer</Badge><h2>A clear story, one step at a time.</h2><p>Portrait motion graphics with narration and captions.</p><dl><dt>Language</dt><dd>{form.brief.language === 'hi-IN' ? 'Hindi' : 'English'}</dd><dt>Target duration</dt><dd>{form.brief.targetSeconds} seconds</dd><dt>Format</dt><dd>9:16 · 1080 × 1920</dd></dl>{project ? <a href="#storyboard-title" className="button button--secondary">Go to storyboard</a> : <p className="helper">Save your brief to generate a storyboard.</p>}</section>{project && <section className="panel"><Button variant="secondary" onClick={() => void toggleHistory()} aria-expanded={showHistory}>Revision history</Button>{showHistory && <><p className="helper">Latest 50 saved revisions. Every saved change is retained.</p>{historyError ? <p role="alert">{historyError}</p> : history ? <ol className="revision-list">{history.map(r => <li key={r.id}><strong>v{r.number} · {r.title}</strong><time dateTime={r.createdAt}>{new Date(r.createdAt).toLocaleString()}</time></li>)}</ol> : <p role="status">Loading history…</p>}</>}</section>}</aside></div>
-    {project && <StoryboardPlanner project={project} canGenerate={!dirty && !busy && !conflict && !error}/>}
+    {project && <StoryboardPlanner project={project} canGenerate={!dirty && !busy && !conflict && !error} onDirtyChange={setStoryboardDirty}/>}
   </>;
 }

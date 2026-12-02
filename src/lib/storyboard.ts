@@ -11,11 +11,25 @@ export type Scene = {
   sourceNumbers: number[];
 };
 export type Storyboard = {hook: string; scenes: Scene[]};
+export type EditableScene = Scene & {id: string};
+export type EditableStoryboard = {hook: string; scenes: EditableScene[]};
+export type StoryboardRevision = {
+  id: string;
+  number: number;
+  briefRevisionId: string;
+  hash: string;
+  content: EditableStoryboard;
+  approved: boolean;
+  appliedProposalId?: string;
+};
+export type SceneTarget = {versionId: string; sceneId: string; direction: string};
 export type PlanStatus = {
   id: string;
   revisionId: string;
   model: string;
   state: 'queued' | 'running' | 'succeeded' | 'failed';
   storyboard?: Storyboard;
+  sceneTarget?: SceneTarget;
+  proposal?: Scene;
   message?: string;
 };
