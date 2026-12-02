@@ -4,23 +4,43 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1",
+    "test:ui": "playwright test",
+    "db:plan": "node --env-file=.env.local --import tsx scripts/database.ts plan",
+    "db:migrate": "node --env-file=.env.local --import tsx scripts/database.ts migrate",
+    "db:check": "node --env-file=.env.local --import tsx scripts/database.ts check",
     "preflight": "node --env-file=.env.local scripts/preflight.mjs",
     "sample:plan": "node --env-file=.env.local scripts/plan.mjs",
     "sample:voice": "node --env-file=.env.local scripts/narrate.mjs",
     "sample:render": "tsx scripts/render.ts",
     "sample:verify": "node scripts/verify.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs && node --import tsx --test tests/auth/*.test.ts tests/db/*.test.ts"
   },
   "dependencies": {
+    "@better-auth/mongo-adapter": "1.7.29",
+    "@fontsource/inter": "5.3.0",
     "@fontsource/noto-sans-devanagari": "5.3.0",
     "@remotion/bundler": "4.0.548",
     "@remotion/renderer": "4.0.548",
+    "better-auth": "1.7.29",
+    "lucide-react": "1.85.0",
+    "mongodb": "7.9.1",
+    "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "remotion": "4.0.548"
+    "remotion": "4.0.548",
+    "server-only": "0.0.1"
+  },
+  "overrides": {
+    "@remotion/renderer": {
+      "ws": "8.23.0"
+    }
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",

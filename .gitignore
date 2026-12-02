@@ -8,3 +8,7 @@ public/generated/
 .remotion/
 dist/
 *.log
+.next/
+*.tsbuildinfo
+test-results/
+playwright-report/
