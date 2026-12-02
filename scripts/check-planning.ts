@@ -6,7 +6,7 @@ import {readProject, saveProject} from '../src/server/projects';
 import {acceptPlan, dispatchPlan, executePlan, latestPlan} from '../src/server/planning-jobs';
 import {validateBrief} from '../src/lib/projects';
 import {generatePlan, parseStoryboard} from '../src/server/gemini-plan';
-import {alternatePlannerModel} from '../src/lib/storyboard';
+import {alternatePlannerModel, defaultPlannerModel} from '../src/lib/storyboard';
 
 const connection = await connectDatabase(readDatabaseConfig());
 const owner = randomUUID();
@@ -25,6 +25,7 @@ try {
     acceptPlan(connection, owner, project.id, project.currentRevisionId, key),
   ]);
   const job = accepts[0];
+  assert.equal(job.model, process.env.GEMINI_MODEL?.trim() || defaultPlannerModel);
   assert.equal(accepts[1]._id, job._id);
   assert.equal(await latestPlan(connection, randomUUID(), project.id, job._id), null);
   let dispatches = 0;

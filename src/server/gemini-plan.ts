@@ -47,7 +47,6 @@ export function parseStoryboard(value: unknown, sourceCount: number): Storyboard
   return {hook: line(data.hook, 180), scenes};
 }
 
-export const defaultPlannerModel = 'gemini-3.8-flash';
 export const plannerPromptVersion = 'storyboard-v1';
 type ProviderUsage = {
   model: string; interactionId: string | null; inputTokens: number | null;

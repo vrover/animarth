@@ -2,15 +2,15 @@ import 'server-only';
 import {randomUUID} from 'node:crypto';
 import type {ClientSession} from 'mongodb';
 import {ProjectError} from '../lib/projects';
-import type {alternatePlannerModel, PlanStatus, Storyboard} from '../lib/storyboard';
+import {defaultPlannerModel, type PlannerModelOverride, type PlanStatus, type Storyboard} from '../lib/storyboard';
 import type {DatabaseConnection} from './db/connection';
 import {withDatabaseTransaction} from './db/transactions';
-import {defaultPlannerModel, generatePlan, type PlanResult} from './gemini-plan';
+import {generatePlan, type PlanResult} from './gemini-plan';
 import {readProject} from './projects';
 
 type Job = {
   _id: string; ownerId: string; projectId: string; revisionId: string; requestKey: string;
-  model: string; requestedModel?: typeof alternatePlannerModel; state: PlanStatus['state']; createdAt: Date; deadline: Date;
+  model: string; requestedModel?: PlannerModelOverride; state: PlanStatus['state']; createdAt: Date; deadline: Date;
   dispatchAt?: Date; claim?: string; completedAt?: Date; storyboard?: Storyboard; message?: string;
   provider?: PlanResult['provider'];
 };
@@ -35,7 +35,7 @@ export function toPlanStatus(job: Job): PlanStatus {
     ...(job.message ? {message: job.message} : {})};
 }
 
-export async function acceptPlan(connection: DatabaseConnection, ownerId: string, projectId: string, revisionId: string, requestKey: string, requestedModel?: typeof alternatePlannerModel) {
+export async function acceptPlan(connection: DatabaseConnection, ownerId: string, projectId: string, revisionId: string, requestKey: string, requestedModel?: PlannerModelOverride) {
   for (let attempt = 0; ; attempt++) {
     try {
       return await withDatabaseTransaction(connection, async session => {

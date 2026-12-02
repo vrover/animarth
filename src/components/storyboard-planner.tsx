@@ -70,7 +70,7 @@ export function StoryboardPlanner({project, canGenerate}: {project: ProjectView;
     <div className="section-heading">
       <h2 id="storyboard-title">Storyboard</h2>
       {(!isCurrent || job?.state === 'failed' || job?.state === 'queued') &&
-        <Button onClick={() => void start(isCurrent && job?.model === alternatePlannerModel ? alternatePlannerModel : undefined)}
+        <Button onClick={() => void start()}
           disabled={loading || submitting || !canGenerate || job?.state === 'running'}>
           {submitting ? 'Starting…' : job?.state === 'queued' ? 'Resume queued job' : job?.state === 'failed' && isCurrent ? 'Try again' : 'Generate storyboard'}
         </Button>}
@@ -84,11 +84,7 @@ export function StoryboardPlanner({project, canGenerate}: {project: ProjectView;
     {job?.state === 'failed' && <p role="alert">{job.message ?? 'Generation failed. Your brief is safe.'}</p>}
     {isCurrent && job?.state === 'failed' && job.model !== alternatePlannerModel &&
       <Button variant="secondary" onClick={() => void start(alternatePlannerModel)} disabled={submitting || !canGenerate}>
-        Try Gemini 3.5 Flash-Lite
-      </Button>}
-    {isCurrent && job?.state === 'failed' && job.model === alternatePlannerModel &&
-      <Button variant="secondary" onClick={() => void start()} disabled={submitting || !canGenerate}>
-        Try default model
+        Try Gemini 3.8 Flash
       </Button>}
     {job?.storyboard && <p className="helper">Generated with {job.model}</p>}
     {job?.storyboard && <>

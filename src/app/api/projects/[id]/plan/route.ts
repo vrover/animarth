@@ -1,6 +1,6 @@
 import {start} from 'workflow/api';
 import {isUuid, object, ProjectError} from '../../../../../lib/projects';
-import {alternatePlannerModel} from '../../../../../lib/storyboard';
+import {alternatePlannerModel, defaultPlannerModel} from '../../../../../lib/storyboard';
 import {getDatabase} from '../../../../../server/db/server';
 import {handle, mutation, requireId, response} from '../../../../../server/project-http';
 import {acceptPlan, dispatchPlan, latestPlan, toPlanStatus} from '../../../../../server/planning-jobs';
@@ -16,7 +16,7 @@ export async function POST(request: Request, {params}: Context) {
     const {key, body} = await mutation(request);
     const input = object(body, ['expectedRevisionId', 'model']);
     if (!isUuid(input.expectedRevisionId)) throw new ProjectError('VALIDATION_FAILED', 'Expected revision is required.');
-    if (input.model !== undefined && input.model !== alternatePlannerModel) {
+    if (input.model !== undefined && input.model !== alternatePlannerModel && input.model !== defaultPlannerModel) {
       throw new ProjectError('VALIDATION_FAILED', 'Unsupported alternate planner model.');
     }
     const database = await getDatabase();
