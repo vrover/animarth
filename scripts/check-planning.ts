@@ -6,6 +6,7 @@ import {readProject, saveProject} from '../src/server/projects';
 import {acceptPlan, dispatchPlan, executePlan, latestPlan} from '../src/server/planning-jobs';
 import {validateBrief} from '../src/lib/projects';
 import {generatePlan, parseStoryboard} from '../src/server/gemini-plan';
+import {alternatePlannerModel} from '../src/lib/storyboard';
 
 const connection = await connectDatabase(readDatabaseConfig());
 const owner = randomUUID();
@@ -88,7 +89,20 @@ try {
   const newer = await acceptPlan(connection, owner, project.id, changed.project.currentRevisionId, randomUUID());
   await executePlan(connection, newer._id);
   assert.match((await latestPlan(connection, owner, project.id, newer._id))?.message ?? '', /quota/);
-  assert.ok(await acceptPlan(connection, owner, project.id, changed.project.currentRevisionId, randomUUID()));
+  stage = 'explicit alternate model';
+  const alternateKey = randomUUID();
+  const alternate = await acceptPlan(connection, owner, project.id, changed.project.currentRevisionId, alternateKey, alternatePlannerModel);
+  assert.equal(alternate.model, alternatePlannerModel);
+  assert.equal((await acceptPlan(connection, owner, project.id, changed.project.currentRevisionId, alternateKey, alternatePlannerModel))._id, alternate._id);
+  await assert.rejects(acceptPlan(connection, owner, project.id, changed.project.currentRevisionId, alternateKey), /another revision or model/);
+  globalThis.fetch = async (...args) => {
+    assert.equal(JSON.parse(String(args[1]?.body)).model, alternatePlannerModel);
+    return providerFixture(...args);
+  };
+  await executePlan(connection, alternate._id);
+  const alternateResult = await latestPlan(connection, owner, project.id, alternate._id);
+  assert.equal(alternateResult?.state, 'succeeded');
+  assert.equal(alternateResult.provider?.model, alternatePlannerModel);
   console.log('Planning check passed. No AI credits used.');
 } catch {
   console.error(`Planning check failed at ${stage}.`);

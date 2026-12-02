@@ -1,5 +1,6 @@
 import {start} from 'workflow/api';
 import {isUuid, object, ProjectError} from '../../../../../lib/projects';
+import {alternatePlannerModel} from '../../../../../lib/storyboard';
 import {getDatabase} from '../../../../../server/db/server';
 import {handle, mutation, requireId, response} from '../../../../../server/project-http';
 import {acceptPlan, dispatchPlan, latestPlan, toPlanStatus} from '../../../../../server/planning-jobs';
@@ -13,10 +14,13 @@ export async function POST(request: Request, {params}: Context) {
     const {id} = await params;
     requireId(id);
     const {key, body} = await mutation(request);
-    const input = object(body, ['expectedRevisionId']);
+    const input = object(body, ['expectedRevisionId', 'model']);
     if (!isUuid(input.expectedRevisionId)) throw new ProjectError('VALIDATION_FAILED', 'Expected revision is required.');
+    if (input.model !== undefined && input.model !== alternatePlannerModel) {
+      throw new ProjectError('VALIDATION_FAILED', 'Unsupported alternate planner model.');
+    }
     const database = await getDatabase();
-    const job = await acceptPlan(database, ownerId, id, input.expectedRevisionId, key);
+    const job = await acceptPlan(database, ownerId, id, input.expectedRevisionId, key, input.model);
     await dispatchPlan(database, job, () => start(planStoryboard, [job._id]));
     return response(toPlanStatus(job), 202, {Location: `/api/projects/${id}/plan?job=${job._id}`, 'Retry-After': '3'});
   });

@@ -2,7 +2,7 @@ import 'server-only';
 import {randomUUID} from 'node:crypto';
 import type {ClientSession} from 'mongodb';
 import {ProjectError} from '../lib/projects';
-import type {PlanStatus, Storyboard} from '../lib/storyboard';
+import type {alternatePlannerModel, PlanStatus, Storyboard} from '../lib/storyboard';
 import type {DatabaseConnection} from './db/connection';
 import {withDatabaseTransaction} from './db/transactions';
 import {defaultPlannerModel, generatePlan, type PlanResult} from './gemini-plan';
@@ -10,7 +10,7 @@ import {readProject} from './projects';
 
 type Job = {
   _id: string; ownerId: string; projectId: string; revisionId: string; requestKey: string;
-  model: string; state: PlanStatus['state']; createdAt: Date; deadline: Date;
+  model: string; requestedModel?: typeof alternatePlannerModel; state: PlanStatus['state']; createdAt: Date; deadline: Date;
   dispatchAt?: Date; claim?: string; completedAt?: Date; storyboard?: Storyboard; message?: string;
   provider?: PlanResult['provider'];
 };
@@ -30,12 +30,12 @@ async function expire(connection: DatabaseConnection, ownerId: string, now: Date
   }
 }
 export function toPlanStatus(job: Job): PlanStatus {
-  return {id: job._id, revisionId: job.revisionId, state: job.state,
+  return {id: job._id, revisionId: job.revisionId, model: job.provider?.model ?? job.model, state: job.state,
     ...(job.storyboard ? {storyboard: job.storyboard} : {}),
     ...(job.message ? {message: job.message} : {})};
 }
 
-export async function acceptPlan(connection: DatabaseConnection, ownerId: string, projectId: string, revisionId: string, requestKey: string) {
+export async function acceptPlan(connection: DatabaseConnection, ownerId: string, projectId: string, revisionId: string, requestKey: string, requestedModel?: typeof alternatePlannerModel) {
   for (let attempt = 0; ; attempt++) {
     try {
       return await withDatabaseTransaction(connection, async session => {
@@ -43,7 +43,9 @@ export async function acceptPlan(connection: DatabaseConnection, ownerId: string
         await expire(connection, ownerId, now, session);
         const existing = await jobs(connection).findOne({ownerId, projectId, requestKey}, {session});
         if (existing) {
-          if (existing.revisionId !== revisionId) throw new ProjectError('IDEMPOTENCY_CONFLICT', 'This request was already used for another revision.', 409);
+          if (existing.revisionId !== revisionId || existing.requestedModel !== requestedModel) {
+            throw new ProjectError('IDEMPOTENCY_CONFLICT', 'This request was already used for another revision or model.', 409);
+          }
           return existing;
         }
         const project = await readProject(connection.db, ownerId, projectId, undefined, session);
@@ -59,7 +61,8 @@ export async function acceptPlan(connection: DatabaseConnection, ownerId: string
         if (!process.env.GEMINI_API_KEY) throw new ProjectError('FEATURE_UNAVAILABLE', 'Gemini is not configured.', 503);
         const deadline = new Date(now.getTime() + jobLifetimeMs);
         const job: Job = {_id: randomUUID(), ownerId, projectId, revisionId, requestKey,
-          model: process.env.GEMINI_MODEL?.trim() || defaultPlannerModel, state: 'queued', createdAt: now, deadline};
+          model: requestedModel ?? (process.env.GEMINI_MODEL?.trim() || defaultPlannerModel),
+          ...(requestedModel ? {requestedModel} : {}), state: 'queued', createdAt: now, deadline};
         await slots(connection).insertOne({_id: ownerId, jobId: job._id, deadline}, {session});
         await jobs(connection).insertOne(job, {session});
         return job;
