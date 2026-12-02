@@ -5,7 +5,7 @@ import {connectDatabase, readDatabaseConfig} from '../src/server/db/connection';
 import {readProject, saveProject} from '../src/server/projects';
 import {acceptPlan, dispatchPlan, executePlan, latestPlan} from '../src/server/planning-jobs';
 import {validateBrief} from '../src/lib/projects';
-import {parseStoryboard} from '../src/server/gemini-plan';
+import {generatePlan, parseStoryboard} from '../src/server/gemini-plan';
 
 const connection = await connectDatabase(readDatabaseConfig());
 const owner = randomUUID();
@@ -51,6 +51,37 @@ try {
   assert.equal(complete.revisionId, project.currentRevisionId);
   assert.equal(complete.provider?.totalTokens, 90);
   assert.equal((await readProject(connection.db, owner, project.id)).currentRevisionId, changed.project.currentRevisionId);
+
+  stage = 'Gemini capacity recovery';
+  const providerFixture = globalThis.fetch;
+  let attempts = 0;
+  globalThis.fetch = async (...args) => {
+    attempts++;
+    return attempts <= 2 ? Response.json({error: {status: 'UNAVAILABLE'}}, {status: 503}) : providerFixture(...args);
+  };
+  const recovered = await generatePlan(changed.project.content, job.model);
+  assert.equal(attempts, 3);
+  assert.ok('storyboard' in recovered);
+
+  stage = 'Gemini capacity error after retry limit';
+  attempts = 0;
+  globalThis.fetch = async () => {
+    attempts++;
+    return Response.json({}, {status: 503});
+  };
+  const unavailable = await generatePlan(changed.project.content, job.model);
+  assert.equal(attempts, 3);
+  assert.ok('message' in unavailable);
+  assert.match(unavailable.message, /temporarily unavailable/);
+
+  stage = 'Gemini Retry-After beyond the job budget';
+  attempts = 0;
+  globalThis.fetch = async () => {
+    attempts++;
+    return Response.json({}, {status: 503, headers: {'Retry-After': '120'}});
+  };
+  await generatePlan(changed.project.content, job.model);
+  assert.equal(attempts, 1);
 
   stage = 'provider failure and slot release';
   globalThis.fetch = async () => Response.json({}, {status: 429});

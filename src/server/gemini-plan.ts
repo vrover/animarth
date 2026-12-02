@@ -1,4 +1,5 @@
 import 'server-only';
+import {setTimeout as delay} from 'node:timers/promises';
 import type {DraftContent} from '../lib/projects';
 import {layouts, type Scene, type Storyboard} from '../lib/storyboard';
 
@@ -53,6 +54,34 @@ type ProviderUsage = {
   outputTokens: number | null; totalTokens: number | null; promptVersion: string;
 };
 export type PlanResult = {storyboard: Storyboard; provider: ProviderUsage} | {message: string; provider?: ProviderUsage};
+
+async function requestInteraction(key: string, body: string) {
+  const budgetMs = 55_000;
+  const deadline = Date.now() + budgetMs;
+  const signal = AbortSignal.timeout(budgetMs);
+
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'x-goog-api-key': key, 'Api-Revision': '2026-05-20'},
+      body,
+      signal,
+    });
+
+    // Retry explicit capacity rejections only. A lost response may already have used quota.
+    if (response.status !== 503 || attempt >= 2) return response;
+    const retryAfter = response.headers.get('Retry-After')?.trim();
+    const serverDelay = retryAfter && /^\d+$/.test(retryAfter)
+      ? Number(retryAfter) * 1000
+      : retryAfter ? Date.parse(retryAfter) - Date.now() : 0;
+    const backoff = 1000 * 2 ** attempt + Math.floor(Math.random() * 500);
+    const wait = Math.max(backoff, Number.isNaN(serverDelay) ? 0 : serverDelay);
+    if (Date.now() + wait >= deadline - 1000) return response;
+    await response.body?.cancel();
+    await delay(wait, undefined, {signal});
+  }
+}
+
 export async function generatePlan(draft: DraftContent, model: string): Promise<PlanResult> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return {message: 'Gemini is not configured.'} as const;
@@ -64,19 +93,18 @@ export async function generatePlan(draft: DraftContent, model: string): Promise<
     'Include up to four short labels per scene. Use hero for emphasis, steps for a sequence, and diagram for a concept.',
     'Use one-based sourceNumbers only when the scene relies on a supplied note. An empty array is valid.',
   ].join(' ');
-  const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json', 'x-goog-api-key': key, 'Api-Revision': '2026-05-20'},
-    body: JSON.stringify({
-      model, store: false, system_instruction: systemInstruction,
-      input: JSON.stringify({title: draft.title, ...draft.brief, sources: draft.sources.map(({title, text}, i) => ({number: i + 1, title, text}))}),
-      response_format: {type: 'text', mime_type: 'application/json', schema},
-      generation_config: {max_output_tokens: 4096, thinking_level: 'low'},
-    }),
-    signal: AbortSignal.timeout(55_000),
-  });
-  if (response.status === 429) return {message: 'Gemini quota is currently unavailable. Try again after it resets.'} as const;
-  if (!response.ok) return {message: `Gemini rejected the request (HTTP ${response.status}). Check the configured model and API access.`} as const;
+  const response = await requestInteraction(key, JSON.stringify({
+    model, store: false, system_instruction: systemInstruction,
+    input: JSON.stringify({title: draft.title, ...draft.brief, sources: draft.sources.map(({title, text}, i) => ({number: i + 1, title, text}))}),
+    response_format: {type: 'text', mime_type: 'application/json', schema},
+    generation_config: {max_output_tokens: 4096, thinking_level: 'low'},
+  }));
+  if (!response.ok) {
+    await response.body?.cancel();
+    if (response.status === 503) return {message: 'Gemini is temporarily unavailable. Your brief is saved. Try again in a few minutes.'};
+    if (response.status === 429) return {message: 'Gemini quota is currently unavailable. Try again after it resets.'};
+    return {message: `Gemini did not complete the request (HTTP ${response.status}).`};
+  }
   const result = record(await response.json());
   const usage = result.usage && typeof result.usage === 'object' ? result.usage as Record<string, unknown> : {};
   const count = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : null;

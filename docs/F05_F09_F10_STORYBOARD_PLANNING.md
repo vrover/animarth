@@ -7,6 +7,7 @@ A saved Hindi or English brief can now produce a hook and scenes through Gemini'
 - MongoDB stores each planning job and the saved revision it uses. A transaction reserves one active planning slot per owner. A repeated request key returns its existing job.
 - Vercel Workflow runs the planner outside the browser request. Queued dispatch can be resumed from the same brief. An atomic job claim means only one worker can call Gemini. A timed-out job releases its slot on the next status check or generation request.
 - Gemini requests are stateless with `store:false`. The adapter validates layout IDs, scene count, text bounds, and source references before saving. Available token counts, reported model, interaction ID, and prompt version are stored with the job.
+- Gemini HTTP 503 capacity responses retry up to twice with a short backoff and honor `Retry-After` within the total request budget. If Gemini remains unavailable, the job keeps the brief and shows a specific message. Quota failures and ambiguous network failures remain separate.
 - The result lives on the planning job so it can never replace the user's brief. Editing the brief makes an older result visibly stale. Moving storyboard output into editable project revisions and exposing plan history are part of the editor milestone.
 - The local queue is verified. Hosted dispatch, automatic reconciliation of missed dispatches, the storyboard editor, approvals, narration, preview, and rendering remain upcoming.
 
