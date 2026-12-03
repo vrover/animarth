@@ -16,7 +16,7 @@ Delivery/testing policy (owner instruction, 2 December 2026): group related feat
 | UI | Saved Hindi and English briefs, autosave, conflict review, recent revision history and read-only storyboard progress/results |
 | Current work | Owner-only Vercel release through animated Preview. MP4 rendering and export history are available for [local review](F18_F19_LOCAL_EXPORT.md) |
 | Next implementation slice | Validate the hosted flow through Preview, then prove hosted MP4 rendering separately |
-| Deployment | [Animarth on Vercel](https://animarth.vercel.app) is Ready on Hobby from GitHub commit `0b6a08c`. Production uses the existing Atlas database and private R2 bucket. The hosted MP4 renderer is disabled |
+| Deployment | [Animarth on Vercel](https://animarth.vercel.app) is Ready on Hobby from GitHub commit `9f0d46e`. Vercel Functions run in Mumbai (`bom1`), matching ShaadiSorted. Production uses the existing Atlas database and private R2 bucket. The hosted MP4 renderer is disabled |
 | Hosted acceptance | Production and localhost Google callbacks verified in Google Cloud. The hosted flow is ready for owner browser testing |
 | Repository | GitHub `main` contains the deployed application and is linked to the Vercel project |
 
@@ -142,6 +142,7 @@ For each implementation verification, record date, feature ID, command/scenario,
 
 | Date | Change | Result / follow-up |
 | --- | --- | --- |
+| 3 December 2026 | Pinned Vercel Functions to Mumbai to match ShaadiSorted | Production deployment and the live sign-in response confirmed `bom1`. Auth initialized against Atlas and unauthenticated requests to the projects API returned 401. Atlas region remains unconfirmed |
 | 3 December 2026 | Deployed the owner-only Animarth workspace to Vercel through animated Preview | Production build and unauthenticated checks passed. Verified the saved production Google callback. Owner sign-in and the generation flow await browser acceptance. MP4 rendering stays local |
 | 2 December 2026 | Owner accepted F02 and took ownership of manual testing; F03 implemented | Shared DB/migration/repository foundations; typecheck and 15 unit tests pass. Manual scenarios supplied; no F03 Atlas migration or manual test run by agent |
 | 2 December 2026 | Owner accepted F01; implemented F02 | Google/Atlas setup checked; 7 unit tests and 4 browser tests pass, 2 authenticated shell tests intentionally skipped without a live session. Awaiting owner consent/session verification; no deployment or commit |
