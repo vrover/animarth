@@ -73,7 +73,7 @@ export function NarrationReview({projectId, version, canGenerate, olderNarration
 
   return <section className="narration-review" aria-labelledby="narration-title">
     <div className="section-heading">
-      <h3 id="narration-title">Narration and captions</h3>
+      <h4 id="narration-title">Narration and captions</h4>
       {(!job || job.state === 'queued' || (job.state === 'failed' && job.retryable)) &&
         <Button onClick={() => void generate()} disabled={!canGenerate || loading || submitting || Boolean(pollError)}>
           {submitting ? 'Starting…' : job?.state === 'queued' ? 'Resume queued narration'
@@ -86,6 +86,8 @@ export function NarrationReview({projectId, version, canGenerate, olderNarration
     {pollError && <p role="status">{pollError}</p>}
     {pending && <p role="status">{job.state === 'queued' ? 'Queued' : 'Generating narration'} · {job.scenes.length} of {job.totalScenes} scenes ready</p>}
     {job?.state === 'failed' && <p role="alert">{job.message}</p>}
+    {job?.state === 'ready' && job.scenes.length !== job.totalScenes &&
+      <p role="alert">Some scene audio is unavailable. Reload the project to check the stored narration.</p>}
     {olderNarration && !loading && job?.state !== 'ready' && <p role="status">The previous preview is outdated. Generate narration for this version to refresh it.</p>}
     {job?.state === 'ready' && job.scenes.length === job.totalScenes &&
       <AnimatedPreview key={job.id} version={version} job={job} baseUrl={url} stale={!canGenerate}/>}

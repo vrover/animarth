@@ -89,7 +89,14 @@ export function ProjectEditor({initial}: {initial?: ProjectView}) {
   return <>
     <Link href="/projects" className="back-link"><ArrowLeft size={16}/> All projects</Link>
     <PageHeader title={project ? 'Your video brief' : 'Start with an idea'} description="Give your story a clear direction. Keep it simple; refine it as you go." action={<Button onClick={() => void save()} disabled={busy || conflict || storyboardDirty || (!!project && !dirty && !error)}><Save size={16}/>{busy ? 'Saving…' : project ? 'Save changes' : 'Save draft'}</Button>}/>
-    <nav className="pipeline-steps" aria-label="Video stages"><strong aria-current="step">1 · Brief</strong><span>2 · Storyboard</span><span>3 · Preview</span><span>4 · Export</span><span>5 · Publish</span></nav>
+    <nav className="pipeline-steps" aria-label="Video stages">
+      <strong aria-current="step">1 · Brief</strong>
+      {project ? <>
+        <a href="#storyboard-title">2 · Storyboard</a>
+        <a href="#project-preview">3 · Preview</a>
+      </> : <><span>2 · Storyboard</span><span>3 · Preview</span></>}
+      <span>4 · Export</span><span>5 · Publish</span>
+    </nav>
     <div className="editor-grid"><section className="panel brief-panel">
       <div className="section-heading"><h2>The idea</h2><span role="status" aria-live="polite">{status}{project ? ` · v${project.currentRevisionNumber}` : ''}</span></div>
       {error && <div className="draft-error" role="alert"><p>{error}</p>{!conflict && <Button variant="secondary" onClick={() => void save()} disabled={busy}>Retry save</Button>}{conflict && <Button variant="secondary" onClick={() => void inspectLatest()}>Review latest version</Button>}</div>}

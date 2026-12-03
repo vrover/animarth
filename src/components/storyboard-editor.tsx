@@ -166,13 +166,12 @@ export function StoryboardEditor({project, canEdit, generated, onDirtyChange}: {
     setDraft({...draft, scenes});
   }
 
-  if (loading) return <p role="status">Loading storyboard editor…</p>;
+  if (loading) return <p id="project-preview" role="status">Loading storyboard and preview status…</p>;
   const working = saved?.briefRevisionId === project.currentRevisionId && draft;
   const current = generated?.state === 'succeeded' && generated.revisionId === project.currentRevisionId;
   const proposedScene = proposal?.sceneTarget && saved?.content.scenes.find(scene => scene.id === proposal.sceneTarget?.sceneId);
 
   return <div className="storyboard-edit">
-    {olderNarration && !saved?.approved && <p role="status">The previous preview is outdated. Approve a storyboard for this version to make a new preview.</p>}
     {error && <div className="draft-error" role="alert">
       <p>{error}</p>
       <Button variant="secondary" disabled={busy} onClick={() => {
@@ -231,9 +230,16 @@ export function StoryboardEditor({project, canEdit, generated, onDirtyChange}: {
           kind: 'apply', versionId: saved.id, jobId: proposal.id,
         })}>Apply alternative</Button>}
       </section>}
-      {saved.approved && <NarrationReview key={saved.id} projectId={project.id} version={saved}
-        canGenerate={!dirty && !busy && canEdit} olderNarration={olderNarration}/>}
     </>}
+    <section id="project-preview" className="project-preview" tabIndex={-1} aria-labelledby="project-preview-title">
+      <h3 id="project-preview-title">Preview</h3>
+      {saved?.approved && working ? <NarrationReview key={saved.id} projectId={project.id} version={saved}
+        canGenerate={!dirty && !busy && canEdit} olderNarration={olderNarration}/>
+        : <p>{error ? 'Reload the saved storyboard to check preview availability.'
+          : olderNarration ? 'The previous preview is outdated. Approve the current storyboard to prepare a new one.'
+          : saved ? 'Approve the saved storyboard, then generate narration to unlock playback.'
+          : 'Generate a storyboard, open the editor, and approve a saved version to start preparing the preview.'}</p>}
+    </section>
   </div>;
 }
 

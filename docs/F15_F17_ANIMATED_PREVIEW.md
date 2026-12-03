@@ -2,7 +2,7 @@
 
 ## Browser checks
 
-1. Open an approved storyboard with narration. Choose **Load animated preview**, play through the first scene cut, then use the scene buttons to seek. Confirm that the visuals, audio, and captions move together and the duration is shown.
+1. Open an approved storyboard with narration and click **3 · Preview** in the project navigation. Choose **Load animated preview**, play through the first scene cut, then use the scene buttons to seek. Confirm that the visuals, audio, and captions move together and the duration is shown.
 2. In any timed scene, choose **Edit captions**. Change a phrase and a timestamp without overlapping its neighbors. Save, then play the scene or preview again. Confirm that the caption changes while the voice stays the same. Reload and verify the saved correction.
 3. Under one scene's **Pronunciation override**, copy its narration and respell a word. Save the storyboard, confirm the old preview is marked outdated, approve the new version, and generate narration. The changed spoken line should refresh while other clips are reused.
 4. Repeat with the other language. Check that Devanagari is legible and that scene seeking and captions still work near a scene boundary.
