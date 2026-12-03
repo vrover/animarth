@@ -41,13 +41,22 @@
     "react-dom": "19.3.1",
     "remotion": "4.0.548",
     "server-only": "0.0.1",
+    "sharp": "0.35.6",
     "workflow": "5.8.2"
   },
   "overrides": {
-    "@oclif/core": {"minimatch": "11.0.10"},
-    "@vercel/queue": {"minimatch": "11.0.10"},
-    "@vercel/cli-auth": {"zod": "4.6.7"},
-    "@vercel/cli-config": {"zod": "4.6.7"},
+    "@oclif/core": {
+      "minimatch": "11.0.10"
+    },
+    "@vercel/queue": {
+      "minimatch": "11.0.10"
+    },
+    "@vercel/cli-auth": {
+      "zod": "4.6.7"
+    },
+    "@vercel/cli-config": {
+      "zod": "4.6.7"
+    },
     "@remotion/renderer": {
       "ws": "8.23.0"
     }

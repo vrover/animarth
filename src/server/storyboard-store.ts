@@ -98,6 +98,9 @@ export async function editStoryboard(connection: DatabaseConnection, scope: Scop
                 scene.id === job.sceneTarget?.sceneId ? {...job.proposal!, id: scene.id} : scene)};
             }
             const content = validateEdit(raw, version.content, brief.content.sources.length);
+            const project=await db.collection<ProjectRecord>('projects').findOne({_id:scope.projectId,ownerId:scope.ownerId},{session,projection:{visualAssets:1}});
+            const ids=new Set(project?.visualAssets?.map(a=>a.id));
+            if(content.scenes.some(s=>s.shots?.some(shot=>!ids.has(shot.assetId)))) throw new ProjectError('INVALID_SHOTS','Select images from this project.');
             const hash = digest(content);
             if (hash !== version.hash) {
               version = {...version, _id: randomUUID(), parentId: version._id, number: version.number + 1, content, hash, createdAt: now,

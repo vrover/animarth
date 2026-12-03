@@ -41,6 +41,10 @@ export async function runSandboxRenderer(directory: string, input: ExportInput, 
           'libxfixes3', 'libxrandr2', 'libxkbcommon0', 'libpango-1.0-0'], 'Sandbox Chromium dependencies failed to install.', true);
       })(),
     ]);
+    for (const asset of input.images ?? []) {
+      const file='public/'+asset.id+'.jpg';
+      await sandbox.writeFiles([{path:'render/'+file,content:await readFile(path.join(directory,file))}]);
+    }
     await sandbox.writeFiles([...audio, {path: 'render/manifest.json', content: JSON.stringify(input)}]);
 
     const stdout = new PassThrough();

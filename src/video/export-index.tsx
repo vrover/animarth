@@ -9,7 +9,7 @@ import {StoryboardPreviewComposition} from './storyboard-preview';
 type Props = PreviewTimeline & {showCaptions: boolean};
 const defaults: Props = {scenes: [], durationInFrames: 30, showCaptions: true};
 function ExportComposition({scenes, showCaptions}: Props) {
-  return <StoryboardPreviewComposition showCaptions={showCaptions} scenes={scenes.map(scene => ({...scene, src: staticFile(scene.src)}))}/>;
+  return <StoryboardPreviewComposition showCaptions={showCaptions} scenes={scenes.map(scene => ({...scene, src: staticFile(scene.src),shots:scene.shots?.map(s=>({...s,src:staticFile(s.src)}))}))}/>;
 }
 function Root() {
   return <Composition id="AnimarthExport" component={ExportComposition} width={previewWidth} height={previewHeight}

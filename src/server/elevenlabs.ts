@@ -79,9 +79,10 @@ export async function synthesizeScene(text: string, voice: Voice) {
     const bytes = Buffer.from(audio, 'base64');
     if (!bytes.length) throw new Error();
     let captions: ReturnType<typeof buildSceneCaptions> = [];
-    try {captions = buildSceneCaptions(text, alignment);}
+    let words: ReturnType<typeof buildSceneCaptions> = [];
+    try {captions = buildSceneCaptions(text, alignment);words=buildSceneCaptions(text,alignment,1);}
     catch { /* Preserve playable audio even when timing cannot be aligned. */ }
-    return {bytes, captions, spokenSeconds: captions.at(-1)?.end ?? 0, rawAlignment: Buffer.from(JSON.stringify({alignment, normalized}))};
+    return {bytes, captions, words, spokenSeconds: captions.at(-1)?.end ?? 0, rawAlignment: Buffer.from(JSON.stringify({alignment, normalized}))};
   } catch {
     throw new NarrationError('ElevenLabs did not return usable audio. Review the provider result before requesting it again.', false);
   }

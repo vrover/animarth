@@ -21,7 +21,7 @@ export async function POST(request: Request, {params}: Context) {
     const {id} = await params;
     requireId(id);
     const {body, key} = await mutation(request);
-    const input = object(body, ['versionId', 'narrationJobId', 'captionVersions', 'resume']);
+    const input = object(body, ['versionId', 'narrationJobId', 'captionVersions', 'visualRevision', 'resume']);
     const connection = await getDatabase();
     async function accept() {
       if (isUuid(input.resume) && Object.keys(input).length === 1) return getQueuedExport(connection, ownerId, id, input.resume);
@@ -31,7 +31,9 @@ export async function POST(request: Request, {params}: Context) {
           captionVersions.some(n => typeof n !== 'number' || !Number.isSafeInteger(n) || n < 0)) {
         throw new ProjectError('VALIDATION_FAILED', 'Review the latest narrated preview before exporting.');
       }
-      return acceptExport(connection, ownerId, id, {versionId, narrationJobId, captionVersions}, key);
+      const rev=input.visualRevision;
+      if (rev!==undefined && (typeof rev!=='number' || !Number.isSafeInteger(rev) || rev<0)) throw new ProjectError('VALIDATION_FAILED','Invalid visual revision.');
+      return acceptExport(connection, ownerId, id, {versionId, narrationJobId, captionVersions,...(rev ? {visualRevision:rev} : {})}, key);
     }
     const job = await accept();
     await dispatchExport(connection, job, () => start(exportVideo, [job._id]));

@@ -14,8 +14,8 @@ Delivery/testing policy (owner instruction, 2 December 2026): group related feat
 | Working software | Local Next.js app with saved briefs, Gemini storyboard planning, and durable Workflow execution |
 | Application features | F01–F04 and F07–F13 milestones accepted. F14–F17 in review |
 | UI | Saved Hindi and English briefs, autosave, conflict review, recent revision history and read-only storyboard progress/results |
-| Current work | Marigold visual-quality reference cut in local review. Hosted export remains available. |
-| Next implementation slice | Review reference cut on a phone, then connect approved shot planning and asset selection to preview/export. |
+| Current work | Uploaded visual references, Gemini multi-shot planning, editable placement and shared preview/MP4 rendering implemented. Owner acceptance pending. |
+| Next implementation slice | Review a photo-and-plan reel and a second subject through hosted export. |
 | Deployment | [Animarth on Vercel](https://animarth.vercel.app) uses Hobby, with Functions and the Sandbox renderer in Mumbai (`bom1`). Production uses the existing Atlas database and private R2 bucket |
 | Hosted acceptance | Production and localhost Google callbacks verified. Owner confirmed hosted MP4 export works. Specific closed-tab and export-history scenarios remain unreported |
 | Repository | GitHub `main` contains the deployed application and is linked to the Vercel project |
@@ -158,4 +158,12 @@ Keep newest entries first. When a decision is resolved, record its outcome/date 
 
 The local reference uses two generated editorial photographs, slow camera moves, Hindi captions and three previously generated voice clips. The sample director in `scripts/render-reference.ts` selects the imagery and anchors each metric to the stored character alignment. The composition in `src/video/reference-index.tsx` takes timed shots and audio tracks as data. Production Gemini planning, asset acquisition and project preview integration are subsequent milestones.
 
-Local inputs under `artifacts/reference/media/` are `field.png`, `market.png` and three numbered MP3/alignment JSON pairs (0–2). The script renders the reference and cover under `artifacts/reference/`. Inputs and outputs stay outside Git. Owner review is pending for image treatment, pacing, speech synchronization and readability on a phone.
+Local inputs under `artifacts/reference/media/` are `field.png`, `market.png` and three numbered MP3/alignment JSON pairs (0–2). The script renders the reference and cover under `artifacts/reference/`. Inputs and outputs stay outside Git. Owner reported the reference looks better and requested support for more detailed stories.
+
+### Uploaded visuals through export (3 December 2026)
+
+- A saved brief accepts up to eight still images, each up to 4 MB. The owner-only upload normalizes JPEG, PNG and WebP to private JPEG objects in R2. Project metadata holds the image ID, name and dimensions.
+- The planner sends labeled image thumbnails to Gemini alongside the brief. A scene can contain up to four ordered shots with image IDs, narration cues, camera zoom and normalized points. Each shot supports framing, region highlight, region reveal or a traced path. Projects without uploads retain the previous visual flow.
+- The approved storyboard supplies the initial shots. Preview edits are versioned separately from narration on the project and checked for conflicting saves. Each accepted export snapshots the reviewed shots and assets; both local and hosted workers stage unique image files. New clips retain word timings; older clips estimate cue positions within caption groups. Missing cues use a spaced cut.
+- Verification: 26 automated tests passed. The production worker rendered a local four-effect 1080×1920 MP4 fixture, the two-topic planner contract passed with a mocked provider, and the production build included the worker sources. No live AI calls were made for these checks.
+- Owner browser checks: upload a photo and plan before generating; inspect storyboard shot thumbnails; approve and narrate; edit a route point under Preview; save and reload; export and compare the placement against preview. Repeat with another topic and confirm an existing project still plays. Live AI selection quality, mobile usability and hosted image-based export await owner acceptance.

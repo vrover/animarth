@@ -20,7 +20,7 @@ export function ScenePreview({scene}: {scene: Scene}) {
     <h4>{scene.title}</h4>
     <p>{scene.narration}</p>
     <p><strong>Visual direction</strong><br/>{scene.visualDescription}</p>
-    {scene.visualPlan && <VisualPlanSummary plan={scene.visualPlan}/>}
+    {scene.shots?.length ? <ol>{scene.shots.map((shot,i)=><li key={i}>Shot {i+1} · {shot.effect} · {shot.cue || 'Scene opening'}</li>)}</ol> : scene.visualPlan && <VisualPlanSummary plan={scene.visualPlan}/>}
     {scene.labels.length > 0 && <p className="helper">On screen · {scene.labels.join(' · ')}</p>}
     {scene.sourceNumbers.length > 0 && <p className="helper">Source notes · {scene.sourceNumbers.join(', ')}</p>}
   </>;
@@ -230,7 +230,7 @@ export function StoryboardEditor({project, stage, canEdit, generated, heading, o
               <Button variant="ghost" disabled={sceneIndex === working.scenes.length - 1}
                 onClick={() => {setActiveSceneId(scene.id); move(sceneIndex, 1);}}>Move later</Button>
             </div>
-            <SceneFields scene={scene} sources={project.content.sources} onUpdate={change => updateScene(scene.id, change)}/>
+            <SceneFields projectId={project.id} scene={scene} sources={project.content.sources} onUpdate={change => updateScene(scene.id, change)}/>
             <Button variant="secondary" disabled={dirty || pending} onClick={() => {
               setSelected(scene.id); setDirection('');
             }}>Regenerate this scene</Button>
@@ -280,7 +280,8 @@ export function StoryboardEditor({project, stage, canEdit, generated, heading, o
   </>;
 }
 
-function SceneFields({scene, sources, onUpdate}: {
+function SceneFields({projectId,scene, sources, onUpdate}: {
+  projectId:string;
   scene: EditableScene; sources: ProjectView['content']['sources']; onUpdate: (change: Partial<EditableScene>) => void;
 }) {
   return <div className="scene-inputs">
@@ -294,13 +295,14 @@ function SceneFields({scene, sources, onUpdate}: {
       </label>
       {!scene.spokenOverride && <Button variant="ghost" onClick={() => onUpdate({spokenOverride: scene.narration})}>Copy narration to edit</Button>}
     </details>
-    <label>Layout<select value={scene.layout} onChange={e => onUpdate({layout: e.target.value as Scene['layout']})}>
+    {!scene.shots?.length && <label>Layout<select value={scene.layout} onChange={e => onUpdate({layout: e.target.value as Scene['layout']})}>
       {layouts.map(layout => <option key={layout} value={layout}>{layoutNames[layout]}</option>)}
-    </select></label>
+    </select></label>}
     <label>Visual direction<textarea rows={2} value={scene.visualDescription} maxLength={400}
       onChange={e => onUpdate({visualDescription: e.target.value})}/></label>
     <p className="helper">Regenerating this scene uses the direction above. Preview uses the visual plan below.</p>
-    <SceneVisualEditor plan={scene.visualPlan} onChange={visualPlan => onUpdate({visualPlan})}/>
+    {scene.shots?.length ? <div><strong>Planned shots</strong><ol>{scene.shots.map((s,i)=><li key={i}><img className="shot-thumb" src={'/api/projects/'+projectId+'/visuals?image='+s.assetId} alt={'Shot '+(i+1)}/> {s.effect} · {s.cue || 'Scene opening'}</li>)}</ol><p className="helper">Adjust images and placements in Preview.</p></div> : null}
+    {!scene.shots?.length && <SceneVisualEditor plan={scene.visualPlan} onChange={visualPlan => onUpdate({visualPlan})}/>}
     <fieldset className="scene-labels">
       <legend>On-screen labels</legend>
       {Array.from({length: 4}, (_, index) => <input key={index} aria-label={`On-screen label ${index + 1}`}

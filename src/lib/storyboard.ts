@@ -9,6 +9,7 @@ export type Scene = {
   narration: string;
   visualDescription: string;
   visualPlan?: SceneVisual;
+  shots?: import('./shots').Shot[];
   layout: typeof layouts[number];
   labels: string[];
   sourceNumbers: number[];

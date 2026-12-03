@@ -99,7 +99,7 @@ export function NarrationReview({projectId, version, visible, canGenerate, older
     {olderNarration && !loading && job?.state !== 'ready' && <p role="status">The previous preview is outdated. Generate narration for this version to refresh it.</p>}
     {job?.state === 'ready' && job.scenes.length === job.totalScenes &&
       <AnimatedPreview key={job.id} version={version} job={job} baseUrl={url} visible={visible} stale={!canGenerate}
-        seekRequest={seekRequest} onReview={onReview}/>}
+        seekRequest={seekRequest} onReview={onReview} onVisualChange={onCaptionChange}/>}
     {job && selectedSceneId && <>
       <p className="helper">Voice · {job.voice}</p>
       <ScenePicker id="narration-scenes" scenes={job.scenes.map(scene => ({

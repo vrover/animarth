@@ -1,5 +1,5 @@
 export type CaptionCue = {text: string; start: number; end: number};
-export type NarratedScene = {id: string; captions: CaptionCue[]; spokenSeconds: number; captionVersion: number};
+export type NarratedScene = {id: string; captions: CaptionCue[]; words?: CaptionCue[]; spokenSeconds: number; captionVersion: number};
 export type NarrationStatus = {
   id: string;
   state: 'queued' | 'running' | 'ready' | 'failed';
@@ -29,7 +29,7 @@ export function validateCaptionTrack(raw: unknown, maxSeconds: number): CaptionC
   return cues;
 }
 
-export function buildSceneCaptions(text: string, alignment: unknown): CaptionCue[] {
+export function buildSceneCaptions(text: string, alignment: unknown, maxWords=5): CaptionCue[] {
   const value = alignment as {characters?: unknown; character_start_times_seconds?: unknown; character_end_times_seconds?: unknown} | null;
   const chars = value?.characters;
   const starts = value?.character_start_times_seconds;
@@ -56,7 +56,7 @@ export function buildSceneCaptions(text: string, alignment: unknown): CaptionCue
   };
   for (const match of text.matchAll(/\S+/gu)) {
     const word = match[0];
-    if (words.length && (words.length >= 5 || [...[...words, word].join(' ')].length > 38)) flush();
+    if (words.length && (words.length >= maxWords || [...[...words, word].join(' ')].length > 38)) flush();
     if (!words.length) start = times[match.index].start;
     words.push(word);
     end = times[match.index + word.length - 1].end;

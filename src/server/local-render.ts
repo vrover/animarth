@@ -50,9 +50,18 @@ export async function readRenderOutput(directory: string) {
   return {video, cover, duration: duration as number};
 }
 
-export async function stageExportAudio(directory: string, input: ExportInput, audioUrl: (assetId: string) => Promise<string>) {
+export async function stageExportAudio(directory: string, input: ExportInput, audioUrl: (assetId: string) => Promise<string>, imageUrl?: (assetId:string)=>Promise<string>) {
   const folder = path.join(directory, 'public', 'audio');
   await mkdir(folder, {recursive: true});
+  for (const asset of input.images ?? []) {
+    if (!imageUrl) throw new Error('Missing image resolver.');
+    const result=await fetch(await imageUrl(asset.id),{redirect:'error',signal:AbortSignal.timeout(25000)});
+    const size=Number(result.headers.get('content-length'));
+    if (!result.ok || size<=0 || size>8*1024*1024) throw new Error('Stored image unavailable.');
+    const bytes=Buffer.from(await result.arrayBuffer());
+    if (bytes.length!==size) throw new Error('Stored image truncated.');
+    await writeFile(path.join(directory,'public',asset.id+'.jpg'),bytes);
+  }
   for (const [index, scene] of input.audio.entries()) {
     const result = await fetch(await audioUrl(scene.assetId), {cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(25_000)});
     const size = Number(result.headers.get('content-length'));

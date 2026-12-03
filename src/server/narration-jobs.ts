@@ -13,7 +13,7 @@ import {createR2Storage, type MediaObject} from './storage/r2';
 type Scope = {ownerId: string; projectId: string; mediaEpoch: number};
 type Clip = Scope & {
   _id: string; fingerprint: string; reservedBy: string; status: 'reserved' | 'ready';
-  audioId: string; alignmentId: string; captions?: CaptionCue[]; spokenSeconds?: number;
+  audioId: string; alignmentId: string; captions?: CaptionCue[]; words?: CaptionCue[]; spokenSeconds?: number;
   requestedCharacters?: number;
 };
 type NarrationJob = Scope & {
@@ -126,7 +126,7 @@ export async function narrationStatus(c: DatabaseConnection, job: NarrationJob, 
     const clip = ready.find(asset => asset._id === scene.clipId);
     if (!clip?.captions || clip.spokenSeconds === undefined) return [];
     const correction = overrides.find(item => item._id === captionId(scene.id, clip._id));
-    return [{id: scene.id, captions: correction?.cues ?? clip.captions, spokenSeconds: clip.spokenSeconds, captionVersion: correction?.version ?? 0}];
+    return [{id: scene.id, captions: correction?.cues ?? clip.captions, ...(clip.words ? {words:clip.words} : {}), spokenSeconds: clip.spokenSeconds, captionVersion: correction?.version ?? 0}];
   });
   return {id: job._id, state: job.state, voice: job.voice.label, scenes, totalScenes: job.scenes.length,
     ...(job.message ? {message: job.message, retryable: job.retryable} : {})};
@@ -148,7 +148,7 @@ export async function approvedExportInput(c: DatabaseConnection, ownerId: string
     if (!asset || !timing?.captions.length) {
       throw new ProjectError('EXPORT_NOT_READY', 'Each scene needs audio and valid caption timing before export.', 409);
     }
-    return {sceneId: scene.id, assetId: asset.audioId, captions: timing.captions};
+    return {sceneId: scene.id, assetId: asset.audioId, captions: timing.captions,...(timing.words ? {words:timing.words} : {})};
   });
   return {project, storyboard, status, audio};
 }
@@ -263,7 +263,7 @@ export async function narrateScene(c: DatabaseConnection, id: string, index: num
           throw new NarrationError('ElevenLabs returned audio, but storage could not confirm the upload. The scene will not be sent again automatically.', false);
         }
         await clips(c).updateOne({_id: reservation._id, status: 'reserved'}, {$set: {
-          status: 'ready', captions: audio.captions, spokenSeconds: audio.spokenSeconds, requestedCharacters: scene.text.length,
+          status: 'ready', captions: audio.captions, words:audio.words, spokenSeconds: audio.spokenSeconds, requestedCharacters: scene.text.length,
         }});
         clip = reservation;
       } finally {storage.close();}

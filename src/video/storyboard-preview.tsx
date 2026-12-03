@@ -1,4 +1,5 @@
 import {AbsoluteFill, Html5Audio, Sequence, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
+import {ShotStage} from './shot-stage';
 import {brand} from '../config/brand';
 import type {PreviewScene} from '../lib/preview';
 import {SceneVisualStage} from './scene-visual';
@@ -43,7 +44,7 @@ function SceneCard({scene, index, total, showCaptions}: {scene: PreviewScene; in
     background: `radial-gradient(ellipse at 80% 12%, ${colors.glow}, transparent 58%), ${colors.base}`,
     color: '#F8FAFE', fontFamily: 'Inter, "Noto Sans Devanagari", sans-serif', padding: '118px 92px',
   }}>
-    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 32}}>
+    {scene.shots?.length ? <ShotStage shots={scene.shots} frame={frame} duration={scene.durationInFrames} title={scene.title}/> : <><div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 32}}>
       <strong>{brand.name}</strong><span style={{color: colors.accent}}>{index + 1} / {total}</span>
     </div>
     <div style={{marginTop: composed ? 68 : 104, transform: `translateY(${y}px)`}}>
@@ -61,6 +62,7 @@ function SceneCard({scene, index, total, showCaptions}: {scene: PreviewScene; in
         }}>{label}</div>)}
       </div>
     </div>
+    </>}
     {showCaptions && caption && <div dir="auto" style={{
       position: 'absolute', bottom: 255, left: 104, right: 104, textAlign: 'center',
       background: '#080C18F0', borderRadius: 24, padding: '24px 30px', fontSize: 49, fontWeight: 600, lineHeight: 1.35,

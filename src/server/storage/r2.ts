@@ -8,6 +8,7 @@ import {isUuid} from '../../lib/projects';
 
 const contentTypes = {
   audio: 'audio/mpeg',
+  image: 'image/jpeg',
   alignment: 'application/json',
   video: 'video/mp4',
   cover: 'image/png',

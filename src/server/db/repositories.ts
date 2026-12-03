@@ -4,6 +4,8 @@ import {uuidPattern} from './schema';
 
 export type ProjectRecord = {
   storyboardMutation?: number;
+  visualAssets?: import('../../lib/shots').VisualAsset[];
+  visualCut?: import('../../lib/shots').VisualCut;
   _id: string; schemaVersion: 1; ownerId: string; title: string; language: 'hi-IN' | 'en-IN';
   createdAt: Date; updatedAt: Date; lastActivityAt: Date; currentRevisionId: string;
   currentRevisionNumber: number; nextRevisionNumber: number; mediaEpoch: number;

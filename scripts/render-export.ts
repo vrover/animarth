@@ -20,10 +20,10 @@ async function render() {
     const clip = media(path.join(publicDir, src));
     try {
       if (!await clip.getPrimaryAudioTrack()) throw new Error('Invalid audio track.');
-      return {id: asset.sceneId, src, duration: await clip.computeDuration(), captions: asset.captions};
+      return {id: asset.sceneId, src, duration: await clip.computeDuration(), captions: asset.captions,words:asset.words};
     } finally {clip.dispose();}
   }));
-  const timeline = buildPreviewTimeline(input.scenes, layers);
+  const timeline = buildPreviewTimeline(input.scenes, layers,input.images?.map(a=>({...a,src:a.id+'.jpg'})));
   if (timeline.durationInFrames > maxExportFrames) {
     console.log('ANIMARTH_DURATION_LIMIT');
     process.exitCode = 2;

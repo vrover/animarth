@@ -7,6 +7,9 @@ import type {NarrationStatus} from '../lib/narration';
 import type {StoryboardRevision} from '../lib/storyboard';
 import {maxExportFrames, reviewFor, type ExportReview} from '../lib/video-export';
 import {StoryboardPreviewComposition} from '../video/storyboard-preview';
+import type {Shot,VisualAsset,VisualCut} from '../lib/shots';
+import {ShotEditor} from './shot-editor';
+import {visualRequest} from './visual-library';
 import {Button} from './ui';
 
 function measure(src: string, signal: AbortSignal) {
@@ -36,11 +39,37 @@ function measure(src: string, signal: AbortSignal) {
   });
 }
 
-export function AnimatedPreview({version, job, baseUrl, visible, stale, seekRequest, onReview}: {
+export function AnimatedPreview({version, job, baseUrl, visible, stale, seekRequest, onReview,onVisualChange}: {
   version: StoryboardRevision; job: NarrationStatus; baseUrl: string; visible: boolean; stale: boolean;
   seekRequest: {sceneId: string} | null;
+  onVisualChange:()=>void;
   onReview: (review: ExportReview) => void;
 }) {
+  const visualUrl=baseUrl.replace(/\/narration$/, '/visuals');
+  const [library,setLibrary]=useState<{assets:VisualAsset[];cut:VisualCut|null}|null>(null);
+  const [visualError,setVisualError]=useState('');
+  const [refreshImages,refresh]=useState(0);
+  const [saving,setSaving]=useState(false);
+  const [selected,setSelected]=useState(version.content.scenes[0].id);
+  const [edits,setEdits]=useState<Shot[]|null>(null);
+  useEffect(()=>{
+    if (!visible) return;
+    let live=true;
+    setLibrary(null);
+    visualRequest(visualUrl).then(v=>{if(live){setLibrary(v);setVisualError('');}}).catch(e=>{if(live)setVisualError(e.message);});
+    return ()=>{live=false;};
+  },[visible,visualUrl,refreshImages]);
+  const cut=library?.cut?.versionId===version.id ? library.cut : null;
+  const scenes=useMemo(()=>version.content.scenes.map(s=>({...s,shots:s.id===selected && edits!==null ? edits : cut?.scenes[s.id] ?? s.shots})),[version.content.scenes,selected,edits,cut]);
+  const selectedScene=scenes.find(s=>s.id===selected)!;
+  async function saveVisuals() {
+    if (!edits || saving) return;
+    setSaving(true);
+    try {
+      const saved=await visualRequest(visualUrl,{method:'PATCH',headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({versionId:version.id,sceneId:selected,shots:edits,revision:cut?.revision ?? 0})});
+      setLibrary(l=>l ? {...l,cut:saved} : l);setEdits(null);setVisualError('');
+    } catch(e){setVisualError((e as Error).message);} finally{setSaving(false);}
+  }
   const player = useRef<PlayerRef>(null);
   const [open, setOpen] = useState(false);
   const [lengths, setLengths] = useState<number[] | null>(null);
@@ -61,13 +90,14 @@ export function AnimatedPreview({version, job, baseUrl, visible, stale, seekRequ
     return () => controller.abort();
   }, [open, retry, urls]);
   const timeline = useMemo(() => {
-    if (!lengths) return null;
-    try {return buildPreviewTimeline(version.content.scenes, sceneIds.map((id, index) => ({
+    if (!lengths || !library) return null;
+    try {return buildPreviewTimeline(scenes, sceneIds.map((id, index) => ({
       id, src: urls[index], duration: lengths[index],
+      words: job.scenes.find(scene=>scene.id===id)?.words,
       captions: job.scenes.find(scene => scene.id === id)?.captions ?? [],
-    })));}
+    })),library.assets.map(a=>({...a,src:visualUrl+'?image='+a.id})));}
     catch {return null;}
-  }, [version.content.scenes, job.scenes, lengths, sceneIds, urls]);
+  }, [scenes, job.scenes, lengths, sceneIds, urls,library,visualUrl]);
   const inputProps = useMemo(() => timeline ? {scenes: timeline.scenes} : null, [timeline]);
   const seekFrame = timeline?.scenes.find(scene => scene.id === seekRequest?.sceneId)?.from;
   useEffect(() => {
@@ -80,7 +110,8 @@ export function AnimatedPreview({version, job, baseUrl, visible, stale, seekRequ
     {stale && <p role="status">This preview uses the last saved version. Save and approve your storyboard changes to refresh it.</p>}
     {!open && <Button variant="secondary" onClick={() => setOpen(true)}>Load animated preview</Button>}
     {open && !lengths && !loadError && <p role="status">Reading scene audio durations…</p>}
-    {(loadError || (lengths && !timeline)) && <p role="alert">Could not prepare the preview from the stored audio. <Button variant="ghost" onClick={() => setRetry(value => value + 1)}>Retry preview</Button></p>}
+    {visualError && <p role="alert">{visualError} <Button variant="ghost" onClick={()=>refresh(n=>n+1)}>Reload visuals</Button></p>}
+    {(loadError || (lengths && library && !timeline)) && <p role="alert">Could not prepare the preview from the stored audio. <Button variant="ghost" onClick={() => setRetry(value => value + 1)}>Retry preview</Button></p>}
     {timeline && inputProps && <>
       <p className="helper">{(timeline.durationInFrames / previewFps).toFixed(1)} seconds · 9:16 portrait</p>
       {timeline.durationInFrames > maxExportFrames && <p role="status">This preview exceeds the 60-second export limit. Shorten the narration before export.</p>}
@@ -88,9 +119,15 @@ export function AnimatedPreview({version, job, baseUrl, visible, stale, seekRequ
       <div className="preview-player"><Player ref={player} component={StoryboardPreviewComposition} inputProps={inputProps}
         durationInFrames={timeline.durationInFrames} compositionWidth={previewWidth} compositionHeight={previewHeight} fps={previewFps}
         controls style={{width: '100%', aspectRatio: '9 / 16'}}/></div>
+      {library && <details><summary>Edit visual shots</summary>
+        <label>Scene<select disabled={edits!==null || saving} value={selected} onChange={e=>{setSelected(e.target.value);player.current?.seekTo(timeline.scenes.find(s=>s.id===e.target.value)!.from);}}>
+          {scenes.map((s,i)=><option key={s.id} value={s.id}>{i+1}. {s.title}</option>)}</select></label>
+        <ShotEditor key={selected} url={visualUrl} shots={selectedScene.shots ?? []} assets={library.assets}
+          dirty={edits!==null} busy={saving || stale} onChange={v=>{setEdits(v);onVisualChange();}} onDiscard={()=>setEdits(null)} onSave={()=>void saveVisuals()}/>
+      </details>}
       <div className="export-files">
-        <Button variant="secondary" disabled={stale || missingCaptions || timeline.durationInFrames > maxExportFrames}
-          onClick={() => onReview(reviewFor(version, job))}>Continue to Export</Button>
+        <Button variant="secondary" disabled={edits!==null || saving || stale || missingCaptions || timeline.durationInFrames > maxExportFrames}
+          onClick={() => onReview(reviewFor(version, job,cut?.revision))}>Continue to Export</Button>
       </div>
     </>}
   </section>;
