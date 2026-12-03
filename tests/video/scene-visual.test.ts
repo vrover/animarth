@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {buildPreviewTimeline} from '../../src/lib/preview';
+import {parseSceneVisual} from '../../src/lib/scene-visual';
+import {SceneVisualStage} from '../../src/video/scene-visual';
+
+test('preview carries topic-specific symbols and motion for scenes with the same layout', () => {
+  const common = {title: 'Process', narration: 'Here is a process.', visualDescription: 'Two elements.', layout: 'diagram' as const, sourceNumbers: [], labels: []};
+  const evaporation = parseSceneVisual({arrangement: 'cluster', elements: [
+    {symbol: 'sun', motion: 'pulse', label: 'धूप'}, {symbol: 'droplet', motion: 'rise', label: 'वाष्प'},
+  ]});
+  const electricity = parseSceneVisual({arrangement: 'flow', elements: [
+    {symbol: 'panel', motion: 'appear', label: ''}, {symbol: 'battery', motion: 'grow', label: 'Storage'},
+  ]});
+  const timeline = buildPreviewTimeline([
+    {...common, id: 'evaporation', visualPlan: evaporation}, {...common, id: 'electricity', visualPlan: electricity},
+  ], ['evaporation', 'electricity'].map(id => ({id, src: '/audio', duration: 2, captions: []})));
+  const markup = (index: number, frame: number) => renderToStaticMarkup(createElement(SceneVisualStage, {
+    plan: timeline.scenes[index].visualPlan!, accent: '#ddd', frame, fps: 30,
+  }));
+  assert.match(markup(0, 25), /lucide-sun/);
+  assert.match(markup(0, 25), /lucide-droplet/);
+  assert.match(markup(0, 25), /वाष्प/);
+  assert.match(markup(0, 25), /translateY\(-38px\)/);
+  assert.match(markup(1, 25), /lucide-battery/);
+  assert.doesNotMatch(markup(1, 25), /lucide-droplet/);
+  assert.match(markup(1, 25), /stroke-dasharray="9 7"/);
+});
+
+test('visual plans reject unsupported assets and incompatible arrangements', () => {
+  const element = {symbol: 'sun', motion: 'rise', label: ''};
+  assert.throws(() => parseSceneVisual({arrangement: 'focus', elements: [{...element, symbol: 'https://example.com/a.svg'}]}), /supported symbol/);
+  assert.throws(() => parseSceneVisual({arrangement: 'cycle', elements: [element]}), /needs 3–4/);
+  assert.throws(() => parseSceneVisual({version: 2, arrangement: 'focus', elements: [element]}), /version/);
+});

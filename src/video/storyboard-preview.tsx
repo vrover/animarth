@@ -1,6 +1,7 @@
 import {AbsoluteFill, Html5Audio, Sequence, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
 import {brand} from '../config/brand';
 import type {PreviewScene} from '../lib/preview';
+import {SceneVisualStage} from './scene-visual';
 
 const palette = {
   hero: {accent: '#ACB7FF', base: '#101938', glow: '#38488F'},
@@ -45,7 +46,9 @@ function SceneCard({scene, index, total}: {scene: PreviewScene; index: number; t
     </div>
     <div style={{marginTop: 104, transform: `translateY(${y}px)`}}>
       <div dir="auto" style={{fontSize: 78, fontWeight: 700, lineHeight: 1.28, minHeight: 208, overflowWrap: 'anywhere'}}>{scene.title}</div>
-      <div style={{height: 490}}><Marks layout={scene.layout} accent={colors.accent} frame={frame}/></div>
+      <div style={{height: 490}}>{scene.visualPlan
+        ? <SceneVisualStage plan={scene.visualPlan} accent={colors.accent} frame={frame} fps={fps}/>
+        : <Marks layout={scene.layout} accent={colors.accent} frame={frame}/>}</div>
       <div style={{display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 18}}>
         {scene.labels.map((label, i) => <div key={i} dir="auto" style={{
           fontSize: 34, lineHeight: 1.3, overflowWrap: 'anywhere', borderRadius: 20, padding: '19px 17px',

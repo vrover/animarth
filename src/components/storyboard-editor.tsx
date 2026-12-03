@@ -7,6 +7,7 @@ import {Badge, Button} from './ui';
 import {NarrationReview} from './narration-review';
 import type {ProjectStage} from './project-stage-nav';
 import {ScenePicker} from './scene-picker';
+import {SceneVisualEditor, VisualPlanSummary} from './scene-visual-editor';
 
 const layoutNames = {hero: 'Hero', steps: 'Steps', diagram: 'Diagram'};
 type Action = Record<string, unknown>;
@@ -17,6 +18,7 @@ export function ScenePreview({scene}: {scene: Scene}) {
     <h4>{scene.title}</h4>
     <p>{scene.narration}</p>
     <p><strong>Visual direction</strong><br/>{scene.visualDescription}</p>
+    {scene.visualPlan && <VisualPlanSummary plan={scene.visualPlan}/>}
     {scene.labels.length > 0 && <p className="helper">On screen · {scene.labels.join(' · ')}</p>}
     {scene.sourceNumbers.length > 0 && <p className="helper">Source notes · {scene.sourceNumbers.join(', ')}</p>}
   </>;
@@ -290,6 +292,8 @@ function SceneFields({scene, sources, onUpdate}: {
     </select></label>
     <label>Visual direction<textarea rows={2} value={scene.visualDescription} maxLength={400}
       onChange={e => onUpdate({visualDescription: e.target.value})}/></label>
+    <p className="helper">Regenerating this scene uses the direction above. Preview uses the visual plan below.</p>
+    <SceneVisualEditor plan={scene.visualPlan} onChange={visualPlan => onUpdate({visualPlan})}/>
     <fieldset className="scene-labels">
       <legend>On-screen labels</legend>
       {Array.from({length: 4}, (_, index) => <input key={index} aria-label={`On-screen label ${index + 1}`}

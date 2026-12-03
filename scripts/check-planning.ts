@@ -14,7 +14,8 @@ const owner = randomUUID();
 const realFetch = globalThis.fetch;
 let calls = 0;
 let stage = 'draft setup';
-const scene = {title: 'Evaporation', narration: 'Sunlight warms the water.', visualDescription: 'Show rising droplets.', layout: 'diagram', labels: ['Sunlight'], sourceNumbers: [1]};
+const scene = {title: 'Evaporation', narration: 'Sunlight warms the water.', visualDescription: 'Show rising droplets.', layout: 'diagram', labels: ['Sunlight'], sourceNumbers: [1],
+  visualPlan: {version: 1, arrangement: 'cluster', elements: [{symbol: 'water', motion: 'appear', label: ''}, {symbol: 'droplet', motion: 'rise', label: 'Evaporation'}]}};
 const storyboard = {hook: 'Where does rain come from?', scenes: [scene, scene, scene]};
 try {
   const input = validateBrief({brief: {topic: 'Water cycle', language: 'en-IN', targetSeconds: 30}, sources: [{title: 'Water notes', text: 'Water evaporates.'}]});
@@ -40,6 +41,7 @@ try {
     calls++;
     const request = JSON.parse(String(init?.body));
     assert.equal(request.store, false);
+    assert.ok(request.response_format.schema.properties.scenes.items.required.includes('visualPlan'));
     assert.equal((init?.headers as Record<string, unknown>)['Api-Revision'], '2026-05-20');
     return Response.json({id: 'fixture', status: 'completed', model: request.model, usage: {total_tokens: 90},
       steps: [{type: 'model_output', content: [{type: 'text', text: JSON.stringify(storyboard)}]}]});
@@ -109,6 +111,7 @@ try {
   stage = 'editable storyboard and exact approval';
   const scope = {ownerId: owner, projectId: project.id, briefRevisionId: changed.project.currentRevisionId};
   const original = await editStoryboard(connection, scope, randomUUID(), {kind: 'open', jobId: alternate._id});
+  assert.deepEqual(original.content.scenes[0].visualPlan, scene.visualPlan);
   const edit = {kind: 'save', versionId: original.id, content: {...original.content,
     hook: 'How rain returns', scenes: [...original.content.scenes].reverse()}} as const;
   const saveKey = randomUUID();

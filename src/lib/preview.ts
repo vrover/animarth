@@ -14,7 +14,7 @@ type SceneMedia = {
   captions: CaptionCue[];
 };
 
-export type PreviewScene = Pick<EditableScene, 'id' | 'title' | 'layout' | 'labels'> & {
+export type PreviewScene = Pick<EditableScene, 'id' | 'title' | 'layout' | 'labels' | 'visualPlan'> & {
   src: string;
   from: number;
   durationInFrames: number;
@@ -36,7 +36,7 @@ export function buildPreviewTimeline(storyboard: EditableScene[], media: SceneMe
     const captions = audio.captions.filter(cue => cue.start < audio.duration)
       .map(cue => ({...cue, end: Math.min(cue.end, audio.duration)}));
     const entry = {
-      id: scene.id, title: scene.title, layout: scene.layout, labels: scene.labels,
+      id: scene.id, title: scene.title, layout: scene.layout, labels: scene.labels, visualPlan: scene.visualPlan,
       src: audio.src, from, durationInFrames, lead, audioFrames, captions,
     };
     from += durationInFrames;
