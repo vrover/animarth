@@ -2,6 +2,7 @@ import {isUuid, object, ProjectError} from '../../../../../lib/projects';
 import {getDatabase} from '../../../../../server/db/server';
 import {handle, mutation, requireId, response} from '../../../../../server/project-http';
 import {readProject} from '../../../../../server/projects';
+import {hasOlderNarration} from '../../../../../server/narration-jobs';
 import {editStoryboard, readStoryboard, type Edit} from '../../../../../server/storyboard-store';
 
 type Context = {params: Promise<{id: string}>};
@@ -11,9 +12,10 @@ export async function GET(request: Request, {params}: Context) {
   return handle(request, async ownerId => {
     const {id} = await params;
     requireId(id);
-    const {db} = await getDatabase();
-    const project = await readProject(db, ownerId, id);
-    return response(await readStoryboard(db, {ownerId, projectId: id, briefRevisionId: project.currentRevisionId}));
+    const connection = await getDatabase();
+    const project = await readProject(connection.db, ownerId, id);
+    const storyboard = await readStoryboard(connection.db, {ownerId, projectId: id, briefRevisionId: project.currentRevisionId});
+    return response(storyboard, 200, {}, {olderNarration: await hasOlderNarration(connection, ownerId, id, storyboard?.id ?? null)});
   });
 }
 
@@ -37,7 +39,8 @@ export async function POST(request: Request, {params}: Context) {
     const {body, key} = await mutation(request);
     const input = object(body, ['briefRevisionId', 'action']);
     if (!isUuid(input.briefRevisionId)) throw new ProjectError('VALIDATION_FAILED', 'A brief revision is required.');
-    const result = await editStoryboard(await getDatabase(), {ownerId, projectId: id, briefRevisionId: input.briefRevisionId}, key, parseEdit(input.action));
-    return response(result);
+    const connection = await getDatabase();
+    const result = await editStoryboard(connection, {ownerId, projectId: id, briefRevisionId: input.briefRevisionId}, key, parseEdit(input.action));
+    return response(result, 200, {}, {olderNarration: await hasOlderNarration(connection, ownerId, id, result.id)});
   });
 }

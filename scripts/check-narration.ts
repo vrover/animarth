@@ -3,7 +3,8 @@ import {randomUUID} from 'node:crypto';
 import {validateBrief} from '../src/lib/projects';
 import {buildSceneCaptions} from '../src/lib/narration';
 import {connectDatabase, readDatabaseConfig} from '../src/server/db/connection';
-import {acceptNarration, getNarrationAudio, latestNarration, narrateScene, prepareNarration} from '../src/server/narration-jobs';
+import {acceptNarration, getNarrationAudio, hasOlderNarration, latestNarration, narrateScene, prepareNarration, saveCaptionCorrection} from '../src/server/narration-jobs';
+import {buildPreviewTimeline} from '../src/lib/preview';
 import {saveProject} from '../src/server/projects';
 import {createR2Storage} from '../src/server/storage/r2';
 import {editStoryboard, type Edit} from '../src/server/storyboard-store';
@@ -81,24 +82,57 @@ try {
   assert.deepEqual(Buffer.from(await response.arrayBuffer()), fixtureBytes.subarray(0, 2));
   await assert.rejects(getNarrationAudio(connection, randomUUID(), project.id, version.id, job._id, version.content.scenes[0].id));
 
+  stage = 'caption edits and preview timeline';
+  const first = ready.scenes[0];
+  const corrected = first.captions.map(cue => ({...cue, text: 'सुधारा हुआ कैप्शन', start: cue.start + 0.05}));
+  const captionEdit = {versionId: version.id, jobId: job._id, sceneId: first.id, expectedVersion: 0, cues: corrected};
+  const keyForCaptions = randomUUID();
+  const captionSaved = await saveCaptionCorrection(connection, owner, project.id, captionEdit, keyForCaptions);
+  assert.equal(captionSaved.captionVersion, 1);
+  assert.deepEqual(await saveCaptionCorrection(connection, owner, project.id, captionEdit, keyForCaptions), captionSaved);
+  await assert.rejects(saveCaptionCorrection(connection, owner, project.id, captionEdit, randomUUID()), /another tab/);
+  await assert.rejects(saveCaptionCorrection(connection, owner, project.id, {...captionEdit, expectedVersion: 1,
+    cues: [{text: 'Outside the clip', start: 0, end: 181}]}, randomUUID()), /fit within/);
+  assert.equal((await read(version))?.scenes[0].captions[0].text, 'सुधारा हुआ कैप्शन');
+  assert.equal(calls, 2);
+  const timeline = buildPreviewTimeline(version.content.scenes, ready.scenes.map((media, index) => ({
+    id: media.id, src: '/mock-audio', duration: index === 0 ? 2.1 : 1.5, captions: media.captions,
+  })));
+  assert.equal(timeline.scenes[0].audioFrames, 63);
+  assert.equal(timeline.scenes[1].from, timeline.scenes[0].durationInFrames);
+  assert.equal(timeline.durationInFrames, timeline.scenes.reduce((total, entry) => total + entry.durationInFrames, 0));
+
   stage = 'reuse after visual edits';
   const visual = await edit({kind: 'save', versionId: version.id, content: {...version.content, scenes: version.content.scenes.map((s, i) =>
     i === 0 ? {...s, title: 'जल चक्र'} : s)}});
   await approve(visual);
   await run((await accept(visual))._id);
   assert.equal((await read(visual))?.state, 'ready');
+  assert.equal((await read(visual))?.scenes[0].captionVersion, 1);
   assert.equal(calls, 2);
 
+  stage = 'pronunciation override reuses the other scenes';
+  const spoken = await edit({kind: 'save', versionId: visual.id, content: {...visual.content, scenes: visual.content.scenes.map((s, i) =>
+    i === 0 ? {...s, spokenOverride: 'पा नी गरम होता है।'} : s)}});
+  await approve(spoken);
+  assert.equal(await hasOlderNarration(connection, owner, project.id, spoken.id), true);
+  await run((await accept(spoken))._id);
+  const spokenAudio = await read(spoken);
+  assert.equal(spokenAudio?.state, 'ready');
+  assert.equal(spokenAudio.scenes[0].captionVersion, 0);
+  assert.match(spokenAudio.scenes[0].captions[0].text, /^पा नी/);
+  assert.equal(calls, 3);
+
   stage = 'uncertain provider result blocks duplicate synthesis';
-  const newText = await edit({kind: 'save', versionId: visual.id, content: {...visual.content, scenes: visual.content.scenes.map((s, i) =>
-    i === 0 ? {...s, narration: 'धूप से पानी उड़ता है।'} : s)}});
+  const newText = await edit({kind: 'save', versionId: spoken.id, content: {...spoken.content, scenes: spoken.content.scenes.map((s, i) =>
+    i === 0 ? {...s, narration: 'धूप से पानी उड़ता है।', spokenOverride: undefined} : s)}});
   await approve(newText);
   uncertain = true;
   await run((await accept(newText))._id);
   assert.equal((await read(newText))?.retryable, false);
-  assert.equal(calls, 3);
+  assert.equal(calls, 4);
   await run((await accept(newText))._id);
-  assert.equal(calls, 3);
+  assert.equal(calls, 4);
   console.log('Narration check passed. The provider was mocked and test media were temporary.');
 } catch {
   console.error(`Narration check failed during ${stage}.`);
@@ -115,7 +149,7 @@ try {
       await storage.remove({...scope, assetId: asset.alignmentId, kind: 'alignment'});
     }
     await connection.db.collection<{_id: string}>('narrationSlots').deleteOne({_id: owner});
-    for (const name of ['narrationClips', 'narrationJobs', 'storyboardApprovals', 'storyboardHeads', 'storyboardRevisions', 'planningJobs', 'commands', 'revisions', 'projects']) {
+    for (const name of ['captionCorrections', 'narrationClips', 'narrationJobs', 'storyboardApprovals', 'storyboardHeads', 'storyboardRevisions', 'planningJobs', 'commands', 'revisions', 'projects']) {
       await connection.db.collection(name).deleteMany({ownerId: owner});
     }
   } finally {storage.close(); await connection.client.close();}

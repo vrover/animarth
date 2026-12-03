@@ -27,6 +27,7 @@ export function StoryboardEditor({project, canEdit, generated, onDirtyChange}: {
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const [saved, setSaved] = useState<StoryboardRevision | null>(null);
+  const [olderNarration, setOlderNarration] = useState(false);
   const [draft, setDraft] = useState<EditableStoryboard | null>(null);
   const [proposal, setProposal] = useState<PlanStatus | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -75,10 +76,12 @@ export function StoryboardEditor({project, canEdit, generated, onDirtyChange}: {
     fetch(editorUrl, {cache: 'no-store', signal: controller.signal})
       .then(async result => {
         if (!result.ok) throw new Error();
-        const value: StoryboardRevision | null = (await result.json()).data;
+        const payload = await result.json();
+        const value: StoryboardRevision | null = payload.data;
         if (controller.signal.aborted) return;
         if (value && value.briefRevisionId !== project.currentRevisionId) throw new Error();
         setSaved(value);
+        setOlderNarration(payload.meta?.olderNarration === true);
         setDraft(value?.content ?? null);
         setSelected(null);
         setError('');
@@ -114,7 +117,7 @@ export function StoryboardEditor({project, canEdit, generated, onDirtyChange}: {
     return () => {controller.abort(); clearTimeout(timer);};
   }, [planUrl, proposalId, saved?.id]); // A saved revision can make a proposal stale.
 
-  async function send<T>(path: string, payload: Action, onSuccess: (value: T) => void) {
+  async function send<T>(path: string, payload: Action, onSuccess: (value: T, meta?: {olderNarration?: boolean}) => void) {
     if (active.current || !canEdit) return;
     active.current = true;
     setBusy(true);
@@ -130,7 +133,7 @@ export function StoryboardEditor({project, canEdit, generated, onDirtyChange}: {
       const response = await result.json();
       if (result.status < 500) request.current = null;
       if (!result.ok) throw new Error(response.error?.message || 'The storyboard action failed.');
-      onSuccess(response.data as T);
+      onSuccess(response.data as T, response.meta);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The storyboard action failed.');
     } finally {
@@ -139,8 +142,9 @@ export function StoryboardEditor({project, canEdit, generated, onDirtyChange}: {
     }
   }
   function persist(action: Action) {
-    return send<StoryboardRevision>(editorUrl, {briefRevisionId: project.currentRevisionId, action}, value => {
+    return send<StoryboardRevision>(editorUrl, {briefRevisionId: project.currentRevisionId, action}, (value, meta) => {
       setSaved(value);
+      setOlderNarration(meta?.olderNarration === true);
       setDraft(value.content);
     });
   }
@@ -150,7 +154,7 @@ export function StoryboardEditor({project, canEdit, generated, onDirtyChange}: {
       setSelected(null);
     });
   }
-  function updateScene(id: string, change: Partial<Scene>) {
+  function updateScene(id: string, change: Partial<EditableScene>) {
     setDraft(previous => previous && {...previous, scenes: previous.scenes.map(scene => scene.id === id ? {...scene, ...change} : scene)});
   }
   function move(index: number, offset: number) {
@@ -168,6 +172,7 @@ export function StoryboardEditor({project, canEdit, generated, onDirtyChange}: {
   const proposedScene = proposal?.sceneTarget && saved?.content.scenes.find(scene => scene.id === proposal.sceneTarget?.sceneId);
 
   return <div className="storyboard-edit">
+    {olderNarration && !saved?.approved && <p role="status">The previous preview is outdated. Approve a storyboard for this version to make a new preview.</p>}
     {error && <div className="draft-error" role="alert">
       <p>{error}</p>
       <Button variant="secondary" disabled={busy} onClick={() => {
@@ -226,17 +231,26 @@ export function StoryboardEditor({project, canEdit, generated, onDirtyChange}: {
           kind: 'apply', versionId: saved.id, jobId: proposal.id,
         })}>Apply alternative</Button>}
       </section>}
-      {saved.approved && <NarrationReview key={saved.id} projectId={project.id} version={saved} canGenerate={!dirty && !busy && canEdit}/>}
+      {saved.approved && <NarrationReview key={saved.id} projectId={project.id} version={saved}
+        canGenerate={!dirty && !busy && canEdit} olderNarration={olderNarration}/>}
     </>}
   </div>;
 }
 
 function SceneFields({scene, sources, onUpdate}: {
-  scene: EditableScene; sources: ProjectView['content']['sources']; onUpdate: (change: Partial<Scene>) => void;
+  scene: EditableScene; sources: ProjectView['content']['sources']; onUpdate: (change: Partial<EditableScene>) => void;
 }) {
   return <div className="scene-inputs">
     <label>Scene title<input value={scene.title} maxLength={60} onChange={e => onUpdate({title: e.target.value})}/></label>
     <label>Narration<textarea rows={3} value={scene.narration} maxLength={600} onChange={e => onUpdate({narration: e.target.value})}/></label>
+    <details>
+      <summary>Pronunciation override{scene.spokenOverride ? ' · set' : ''}</summary>
+      <label>Spoken wording<textarea rows={3} maxLength={600} value={scene.spokenOverride ?? ''}
+        placeholder={scene.narration} onChange={e => onUpdate({spokenOverride: e.target.value || undefined})}/>
+        <span className="helper">Paste the full line with the pronunciation written as it should sound. Leaving this blank uses the narration above.</span>
+      </label>
+      {!scene.spokenOverride && <Button variant="ghost" onClick={() => onUpdate({spokenOverride: scene.narration})}>Copy narration to edit</Button>}
+    </details>
     <label>Layout<select value={scene.layout} onChange={e => onUpdate({layout: e.target.value as Scene['layout']})}>
       {layouts.map(layout => <option key={layout} value={layout}>{layoutNames[layout]}</option>)}
     </select></label>

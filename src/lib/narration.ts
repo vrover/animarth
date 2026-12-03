@@ -1,5 +1,5 @@
 export type CaptionCue = {text: string; start: number; end: number};
-export type NarratedScene = {id: string; captions: CaptionCue[]; spokenSeconds: number};
+export type NarratedScene = {id: string; captions: CaptionCue[]; spokenSeconds: number; captionVersion: number};
 export type NarrationStatus = {
   id: string;
   state: 'queued' | 'running' | 'ready' | 'failed';
@@ -9,6 +9,25 @@ export type NarrationStatus = {
   message?: string;
   retryable?: boolean;
 };
+
+export function validateCaptionTrack(raw: unknown, maxSeconds: number): CaptionCue[] {
+  if (!Array.isArray(raw) || !raw.length || raw.length > 120) throw new Error('Provide between 1 and 120 captions.');
+  const cues: CaptionCue[] = [];
+  for (const row of raw) {
+    if (!row || typeof row.text !== 'string' || typeof row.start !== 'number' || typeof row.end !== 'number') {
+      throw new Error('Each caption needs text and a start and end time.');
+    }
+    const text = row.text.trim().normalize('NFC');
+    const {start, end} = row;
+    if (!text || [...text].length > 100) throw new Error('Keep caption text between 1 and 100 characters.');
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end > maxSeconds ||
+        start < (cues.at(-1)?.end ?? 0)) {
+      throw new Error('Caption times must be ordered, fit within the timed narration, and avoid overlaps.');
+    }
+    cues.push({text, start, end});
+  }
+  return cues;
+}
 
 export function buildSceneCaptions(text: string, alignment: unknown): CaptionCue[] {
   const value = alignment as {characters?: unknown; character_start_times_seconds?: unknown; character_end_times_seconds?: unknown} | null;

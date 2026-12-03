@@ -1,6 +1,6 @@
 # Animarth — project status
 
-Last updated: 2 December 2026 (Asia/Calcutta).
+Last updated: 3 December 2026 (Asia/Calcutta).
 
 This is the current progress tracker. Update it as part of each implementation slice and whenever a decision, blocker or verification result changes. The [feature backlog](FEATURE_BACKLOG.md) defines scope, dependencies and completion criteria; the [implementation plan](IMPLEMENTATION_PLAN.md) defines delivery approach. This file owns current status and evidence, avoiding competing progress records.
 
@@ -10,14 +10,14 @@ Delivery/testing policy (owner instruction, 2 December 2026): group related feat
 
 | Area | Current status |
 | --- | --- |
-| Phase | Owner gave positive feedback on narration and caption review. Corrections and animated preview are next |
+| Phase | Pronunciation, caption corrections, and animated preview ready for owner browser testing |
 | Working software | Local Next.js app with saved briefs, Gemini storyboard planning, and durable Workflow execution |
-| Application features | F01–F04 and F07–F13 milestones accepted. F14 in review; F15/F16 partially delivered |
+| Application features | F01–F04 and F07–F13 milestones accepted. F14–F17 in review |
 | UI | Saved Hindi and English briefs, autosave, conflict review, recent revision history and read-only storyboard progress/results |
-| Current work | Owner reported the narration and caption review milestone looks good. [Evidence](F14_F16_NARRATION_REVIEW.md) |
-| Next implementation slice | Pronunciation and caption corrections, then the timed animated preview. Hosted rendering proof remains required for export |
+| Current work | Owner handoff for pronunciation, caption corrections, and animated preview. [Evidence](F15_F17_ANIMATED_PREVIEW.md) |
+| Next implementation slice | Hosted rendering proof, followed by approved MP4 export and download |
 | Deployment | No hosted application deployment verified |
-| Blocking implementation now | No known blocker for pronunciation and caption corrections. Hosted Workflow and rendering remain unverified |
+| Blocking implementation now | Local browser preview needs owner playback review. Hosted Workflow and rendering remain unverified |
 | Repository | The prototype baseline was pushed. Workspace code, milestone documentation and storage are tracked in separate local commits |
 
 Generation comes first. Both Instagram and YouTube integrations remain required for full V1; completing generation alone is not the V1 finish line.
@@ -56,9 +56,9 @@ Statuses: **Not started**, **In progress**, **Blocked**, **In review**, **Comple
 | F12 | Scene regeneration/proposals | Complete | Owner accepted the editor milestone. Alternatives apply only to their source version | [Evidence](F11_F12_F13_STORYBOARD_EDITOR.md) |
 | F13 | Storyboard approval | Complete | Owner accepted the editor milestone. Approval binds the saved version and hash to its brief | [Evidence](F11_F12_F13_STORYBOARD_EDITOR.md) |
 | F14 | Per-scene narration | In review | Durable audio, playback, and allowance checks. Owner feedback positive; playback details by language were not reported | [Evidence](F14_F16_NARRATION_REVIEW.md) |
-| F15 | Audio reuse/pronunciation | In progress | Scene reuse delivered. Pronunciation controls remain pending | [Evidence](F14_F16_NARRATION_REVIEW.md) |
-| F16 | Captions/timing correction | In progress | Timed caption playback delivered. Caption overrides remain pending | [Evidence](F14_F16_NARRATION_REVIEW.md) |
-| F17 | Narrated preview | Not started | Player, actual duration, expiring URL refresh, stale/review states | — |
+| F15 | Audio reuse/pronunciation | In review | Spoken override changes only the affected clip. Owner browser test pending | [Evidence](F15_F17_ANIMATED_PREVIEW.md) |
+| F16 | Captions/timing correction | In review | Saved text/timing corrections reuse audio. Owner browser test pending | [Evidence](F15_F17_ANIMATED_PREVIEW.md) |
+| F17 | Narrated preview | In review | Remotion portrait playback uses measured clip durations, captions, and scene seeking. Owner browser playback pending | [Evidence](F15_F17_ANIMATED_PREVIEW.md) |
 | F18 | Approve/export | Not started | Explicit deduplicated render, validated final MP4/cover; no render on page load | — |
 | F19 | Download/export history | Not started | Retained versioned output, refreshed download links without rerender | — |
 | F20 | Recovery/cancellation safeguards | Not started | Safe retries and uncertain-outcome reconciliation; no active-export cancel UI | — |
@@ -82,7 +82,7 @@ These are not all questions for the owner now. Resolve each when its feature app
 | O01 | Application font and final UI tokens | Accepted 2 December 2026 | F01 | Inter application font, Hindi Noto Sans Devanagari fallback and shared UI tokens accepted; video configuration unchanged |
 | O02 | Google owner identity and OAuth configuration | Local login/sign-out accepted by owner | F02 | Required config present and owner reports working flows. Hosted callback/environment setup remains pending |
 | O03 | Atlas connection/database and indexes | Verified | F03 | 0001 and 0002 applied/checked; live transaction tests passed; isolated test records removed |
-| O04 | R2 bucket, credentials, CORS and lifecycle | Local adapter round trip verified | F17/F22 | Configure browser CORS when preview origins are known. Verify lifecycle settings with media cleanup |
+| O04 | R2 bucket, credentials, CORS and lifecycle | Local private R2 verified | F22 | Same-origin preview streams audio without R2 browser CORS. Recheck lifecycle at media cleanup |
 | O05 | Workflow/Sandbox availability and hosted resource limits | Feasibility unverified | F06 | Run bounded hosted proof after checking current included allowances; document results. Discuss paid alternatives if required |
 | O06 | Gemini production model and Interactions contract | Live Hindi and English on Flash-Lite verified by owner | F09 | Default gemini-3.5-flash-lite. Gemini 3.8 Flash remains an explicit retry option |
 | O07 | Production male voices for Hindi and English | George available; live scene quality pending | F14 | George defaults in both languages with optional per-language overrides |

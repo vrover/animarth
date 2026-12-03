@@ -11,7 +11,7 @@ export type Scene = {
   sourceNumbers: number[];
 };
 export type Storyboard = {hook: string; scenes: Scene[]};
-export type EditableScene = Scene & {id: string};
+export type EditableScene = Scene & {id: string; spokenOverride?: string};
 export type EditableStoryboard = {hook: string; scenes: EditableScene[]};
 export type StoryboardRevision = {
   id: string;

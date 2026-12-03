@@ -39,6 +39,13 @@
 .caption-preview {padding: 12px; min-height: 46px; margin: 12px 0; background: var(--background); border-radius: 6px;}
 .caption-times {padding-left: 24px;}
 .caption-times li > span {padding-left: 6px;}
+.animated-preview {padding: 16px; margin-bottom: 18px; background: var(--background); border: 1px solid var(--border); border-radius: 8px;}
+.animated-preview h4 {margin: 0 0 8px;}
+.preview-player {width: min(100%, 360px); margin-inline: auto; border-radius: 12px; overflow: hidden;}
+.preview-scene-buttons, .caption-actions {display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px;}
+.caption-editor {border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px;}
+.caption-fields {display: grid; grid-template-columns: minmax(0, 1fr) 100px 100px; gap: 8px;}
+@media (max-width: 540px) {.caption-fields {grid-template-columns: 1fr 1fr;} .caption-fields > :first-child {grid-column: 1 / -1;}}
 @media (max-width: 580px) {.proposal-comparison, .scene-labels {grid-template-columns: 1fr;} .storyboard-panel {padding: 16px;}}
 .pipeline-steps {display: flex; gap: 24px; padding: 18px 0; margin-bottom: 24px; border-bottom: 1px solid var(--border); overflow-x: auto; white-space: nowrap; color: var(--muted);}
 .pipeline-steps strong {color: var(--accent);}

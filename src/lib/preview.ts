@@ -1,0 +1,46 @@
+import type {CaptionCue} from './narration';
+import type {EditableScene} from './storyboard';
+
+export const previewFps = 30;
+export const previewWidth = 1080;
+export const previewHeight = 1920;
+const lead = 4;
+const tail = 6;
+
+type SceneMedia = {
+  id: string;
+  src: string;
+  duration: number;
+  captions: CaptionCue[];
+};
+
+export type PreviewScene = Pick<EditableScene, 'id' | 'title' | 'layout' | 'labels'> & {
+  src: string;
+  from: number;
+  durationInFrames: number;
+  lead: number;
+  audioFrames: number;
+  captions: CaptionCue[];
+};
+export type PreviewTimeline = {scenes: PreviewScene[]; durationInFrames: number};
+
+export function buildPreviewTimeline(storyboard: EditableScene[], media: SceneMedia[]): PreviewTimeline {
+  let from = 0;
+  const scenes = storyboard.map(scene => {
+    const audio = media.find(item => item.id === scene.id);
+    if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0 || audio.duration > 180) {
+      throw new Error('Could not measure a scene audio file.');
+    }
+    const audioFrames = Math.ceil(audio.duration * previewFps);
+    const durationInFrames = lead + audioFrames + tail;
+    const captions = audio.captions.filter(cue => cue.start < audio.duration)
+      .map(cue => ({...cue, end: Math.min(cue.end, audio.duration)}));
+    const entry = {
+      id: scene.id, title: scene.title, layout: scene.layout, labels: scene.labels,
+      src: audio.src, from, durationInFrames, lead, audioFrames, captions,
+    };
+    from += durationInFrames;
+    return entry;
+  });
+  return {scenes, durationInFrames: from};
+}

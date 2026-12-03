@@ -124,7 +124,14 @@ function validateEdit(raw: unknown, prior: EditableStoryboard, sourceCount: numb
     const ids = (raw as EditableStoryboard).scenes.map(scene => scene.id);
     const existing = new Set(prior.scenes.map(scene => scene.id));
     if (ids.length !== existing.size || new Set(ids).size !== ids.length || !ids.every(id => isUuid(id) && existing.has(id))) throw new Error();
-    return {...parsed, scenes: parsed.scenes.map((scene, index) => ({...scene, id: ids[index]}))};
+    const scenes = parsed.scenes.map((scene, index) => {
+      const rawOverride = (raw as EditableStoryboard).scenes[index].spokenOverride;
+      if (rawOverride !== undefined && (typeof rawOverride !== 'string' || [...rawOverride].length > 600)) throw new Error();
+      const spokenOverride = rawOverride?.trim().normalize('NFC');
+      return {...scene, id: ids[index], ...(spokenOverride && spokenOverride !== scene.narration ? {spokenOverride} : {})};
+    });
+    if (scenes.reduce((sum, scene) => sum + [...(scene.spokenOverride ?? scene.narration)].length, 0) > 3000) throw new Error();
+    return {...parsed, scenes};
   } catch {
     throw new ProjectError('VALIDATION_FAILED', 'Keep the existing scenes and check the text and source limits before saving.');
   }

@@ -2,7 +2,7 @@ import 'server-only';
 import {randomUUID} from 'node:crypto';
 import type {ClientSession} from 'mongodb';
 import {ProjectError} from '../lib/projects';
-import type {CaptionCue, NarrationStatus} from '../lib/narration';
+import {validateCaptionTrack, type CaptionCue, type NarrationStatus} from '../lib/narration';
 import type {DatabaseConnection} from './db/connection';
 import type {ProjectRecord} from './db/repositories';
 import {withDatabaseTransaction} from './db/transactions';
@@ -22,9 +22,15 @@ type NarrationJob = Scope & {
   state: NarrationStatus['state']; createdAt: Date; deadline: Date; dispatchedAt?: Date; message?: string; retryable?: boolean;
 };
 type Slot = {_id: string; jobId: string; deadline: Date};
+type CaptionCorrection = Scope & {
+  _id: string; sceneId: string; clipId: string; version: number; cues: CaptionCue[];
+  requestKey: string; updatedAt: Date;
+};
 const jobs = (c: DatabaseConnection) => c.db.collection<NarrationJob>('narrationJobs');
 const slots = (c: DatabaseConnection) => c.db.collection<Slot>('narrationSlots');
 const clips = (c: DatabaseConnection) => c.db.collection<Clip>('narrationClips');
+const corrections = (c: DatabaseConnection) => c.db.collection<CaptionCorrection>('captionCorrections');
+const captionId = (sceneId: string, clipId: string) => `${sceneId}:${clipId}`;
 const scopeOf = ({ownerId, projectId, mediaEpoch}: Scope): Scope => ({ownerId, projectId, mediaEpoch});
 const active = ['queued', 'running'] as const;
 
@@ -79,7 +85,10 @@ export async function acceptNarration(c: DatabaseConnection, ownerId: string, pr
         const job: NarrationJob = {
           ownerId, projectId, mediaEpoch: project.mediaEpoch, versionId, briefRevisionId: project.currentRevisionId, hash: storyboard.hash,
           _id: randomUUID(), requestKey: key, voice, state: 'queued', createdAt: now, deadline: new Date(now.getTime() + 10 * 60_000),
-          scenes: storyboard.content.scenes.map(scene => ({id: scene.id, text: scene.narration, fingerprint: audioFingerprint(scene.narration, voice)})),
+          scenes: storyboard.content.scenes.map(scene => {
+            const text = scene.spokenOverride ?? scene.narration;
+            return {id: scene.id, text, fingerprint: audioFingerprint(text, voice)};
+          }),
         };
         await slots(c).insertOne({_id: ownerId, jobId: job._id, deadline: job.deadline}, {session});
         await jobs(c).insertOne(job, {session});
@@ -104,16 +113,57 @@ export async function latestNarration(c: DatabaseConnection, ownerId: string, pr
   const job = await readJob(c, {ownerId, projectId, mediaEpoch: project.mediaEpoch}, versionId);
   return job ? narrationStatus(c, job) : null;
 }
+export async function hasOlderNarration(c: DatabaseConnection, ownerId: string, projectId: string, versionId: string | null) {
+  return Boolean(await jobs(c).findOne({ownerId, projectId, state: 'ready',
+    ...(versionId ? {versionId: {$ne: versionId}} : {})}, {projection: {_id: 1}}));
+}
 export async function narrationStatus(c: DatabaseConnection, job: NarrationJob): Promise<NarrationStatus> {
   const readyIds = job.scenes.flatMap(scene => scene.clipId ? [scene.clipId] : []);
   const ready = await clips(c).find({...scopeOf(job), status: 'ready', _id: {$in: readyIds}}).toArray();
+  const ids = job.scenes.flatMap(scene => scene.clipId ? [captionId(scene.id, scene.clipId)] : []);
+  const overrides = await corrections(c).find({...scopeOf(job), _id: {$in: ids}}).toArray();
   const scenes = job.scenes.flatMap(scene => {
     const clip = ready.find(asset => asset._id === scene.clipId);
-    return clip?.captions && clip.spokenSeconds !== undefined
-      ? [{id: scene.id, captions: clip.captions, spokenSeconds: clip.spokenSeconds}] : [];
+    if (!clip?.captions || clip.spokenSeconds === undefined) return [];
+    const correction = overrides.find(item => item._id === captionId(scene.id, clip._id));
+    return [{id: scene.id, captions: correction?.cues ?? clip.captions, spokenSeconds: clip.spokenSeconds, captionVersion: correction?.version ?? 0}];
   });
   return {id: job._id, state: job.state, voice: job.voice.label, scenes, totalScenes: job.scenes.length,
     ...(job.message ? {message: job.message, retryable: job.retryable} : {})};
+}
+
+export async function saveCaptionCorrection(c: DatabaseConnection, ownerId: string, projectId: string, input: {
+  versionId: string; sceneId: string; jobId: string; expectedVersion: number; cues: unknown;
+}, requestKey: string) {
+  return withDatabaseTransaction(c, async session => {
+    const {project} = await approvedInput(c, ownerId, projectId, input.versionId, session);
+    const scope = {ownerId, projectId, mediaEpoch: project.mediaEpoch};
+    const query = {_id: projectId, ownerId, currentRevisionId: project.currentRevisionId, mediaEpoch: project.mediaEpoch, mediaState: 'open'} as const;
+    if (!(await c.db.collection<ProjectRecord>('projects').updateOne(query, {$inc: {storyboardMutation: 1}}, {session})).matchedCount) {
+      throw new ProjectError('CAPTION_CONFLICT', 'Reload the approved storyboard before saving captions.', 409);
+    }
+    const job = await jobs(c).findOne({...scope, _id: input.jobId, versionId: input.versionId}, {session});
+    const clipId = job?.scenes.find(scene => scene.id === input.sceneId)?.clipId;
+    const clip = clipId ? await clips(c).findOne({...scope, _id: clipId, status: 'ready'}, {session}) : null;
+    if (!clip?.spokenSeconds) throw new ProjectError('CAPTION_UNAVAILABLE', 'This scene has no usable audio timing.', 409);
+
+    let cues;
+    try {cues = validateCaptionTrack(input.cues, clip.spokenSeconds);}
+    catch (error) {throw new ProjectError('VALIDATION_FAILED', error instanceof Error ? error.message : 'Invalid captions.');}
+    const _id = captionId(input.sceneId, clip._id);
+    const current = await corrections(c).findOne({...scope, _id}, {session});
+    const version = current?.version ?? 0;
+    if (current?.requestKey === requestKey) {
+      if (version !== input.expectedVersion + 1 || JSON.stringify(current.cues) !== JSON.stringify(cues)) {
+        throw new ProjectError('IDEMPOTENCY_CONFLICT', 'That save belongs to a different caption edit.', 409);
+      }
+      return {captions: current.cues, captionVersion: version};
+    }
+    if (version !== input.expectedVersion) throw new ProjectError('CAPTION_CONFLICT', 'Captions changed in another tab. Reload the saved captions before editing again.', 409);
+    const value = {cues, version: version + 1, requestKey, updatedAt: new Date()};
+    await corrections(c).updateOne({...scope, _id}, {$set: value, $setOnInsert: {sceneId: input.sceneId, clipId: clip._id}}, {session, upsert: true});
+    return {captions: cues, captionVersion: value.version};
+  });
 }
 export async function dispatchNarration(c: DatabaseConnection, job: NarrationJob, start: () => Promise<unknown>) {
   if (job.state !== 'queued') return;
