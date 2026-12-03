@@ -5,7 +5,6 @@ import {ProjectError} from '../lib/projects';
 import {defaultPlannerModel, type PlannerModelOverride, type PlanStatus, type Scene, type SceneTarget, type Storyboard} from '../lib/storyboard';
 import type {DatabaseConnection} from './db/connection';
 import {withDatabaseTransaction} from './db/transactions';
-import {planningImages} from './visual-assets';
 import {generatePlan, type PlanResult} from './gemini-plan';
 import {readProject} from './projects';
 import {getStoryboardVersion, readStoryboard} from './storyboard-store';
@@ -120,8 +119,7 @@ export async function executePlan(connection: DatabaseConnection, id: string) {
     const version = target && await getStoryboardVersion(connection.db, {
       ownerId: job.ownerId, projectId: job.projectId, briefRevisionId: job.revisionId,
     }, target.versionId);
-    const images=await planningImages(connection.db,job.ownerId,job.projectId);
-    result = await generatePlan(input.content, job.model, target && version ? {target, base: version.content} : undefined,images);
+    result = await generatePlan(input.content, job.model, target && version ? {target, base: version.content} : undefined);
   } catch {
     result = {message: 'Generation was interrupted. Your brief is safe. Check Gemini usage before retrying.'};
   }

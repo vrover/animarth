@@ -5,8 +5,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import type {ClientSession} from 'mongodb';
 import {ProjectError} from '../lib/projects';
-import {parseShots,usedImages} from '../lib/shots';
-import {reviewFor, type ExportInput, type ExportItem, type ExportList, type ExportReview} from '../lib/video-export';
+import {basicScenes,reviewFor, type ExportInput, type ExportItem, type ExportList, type ExportReview} from '../lib/video-export';
 import type {DatabaseConnection} from './db/connection';
 import {canonical} from './db/migrations';
 import type {ProjectRecord} from './db/repositories';
@@ -67,23 +66,15 @@ export async function acceptExport(c: DatabaseConnection, ownerId: string, proje
           return replay;
         }
         const {project, storyboard, status, audio} = await approvedExportInput(c, ownerId, projectId, review.versionId, review.narrationJobId, session);
-        const cut=project.visualCut?.versionId===storyboard.id ? project.visualCut : null;
-        if (canonical(reviewFor(storyboard, status,cut?.revision)) !== canonical(review)) {
+        if (canonical(reviewFor(storyboard, status)) !== canonical(review)) {
           throw new ProjectError('EXPORT_CONFLICT', 'The visuals or captions changed. Review the latest preview before exporting.', 409);
         }
         const scope = {ownerId, projectId, mediaEpoch: project.mediaEpoch};
         const locked = await projects(c).updateOne({_id: projectId, ownerId, currentRevisionId: project.currentRevisionId,
           mediaEpoch: project.mediaEpoch, mediaState: 'open'}, {$inc: {storyboardMutation: 1}}, {session});
         if (!locked.matchedCount) throw new ProjectError('EXPORT_CONFLICT', 'The project changed. Review the latest preview.', 409);
-        const library=project.visualAssets ?? [];
-        const allowed=new Set(library.map(a=>a.id));
-        const scenes=storyboard.content.scenes.map(({id,title,layout,labels,visualPlan,shots})=>{
-          const selected=parseShots(cut?.scenes[id] ?? shots ?? [],allowed);
-          return {id,title,layout,labels,...(cut?.art?.[id] ? {art:cut.art[id]} : {}),...(visualPlan ? {visualPlan} : {}),...(selected.length ? {shots:selected} : {})};
-        });
-        const ids=usedImages(scenes);
-        const input:ExportInput={scenes,audio,...(ids.length ? {images:library.filter(a=>ids.includes(a.id))} : {})};
-        const fingerprint = createHash('sha256').update(canonical({hash: storyboard.hash, profile: renderProfile, audio,...(cut || input.images ? {scenes,images:input.images ?? []} : {})})).digest('hex');
+        const input: ExportInput = {scenes:basicScenes(storyboard.content.scenes),audio};
+        const fingerprint = createHash('sha256').update(canonical({hash:storyboard.hash,profile:renderProfile,audio})).digest('hex');
         const previous = await jobs(c).findOne({...scope, fingerprint, state: {$in: ['queued', 'rendering', 'ready']}}, {session});
         if (previous) return previous;
         if (await slots(c).findOne({_id: ownerId}, {session})) throw new ProjectError('EXPORT_ACTIVE', 'Another export is running.', 409);

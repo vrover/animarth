@@ -1,6 +1,10 @@
 import type {NarrationStatus, CaptionCue} from './narration';
 import type {EditableScene, StoryboardRevision} from './storyboard';
 
+export function basicScenes(scenes: EditableScene[]) {
+  return scenes.map(({id,title,layout,labels,visualPlan})=>({id,title,layout,labels,...(visualPlan ? {visualPlan} : {})}));
+}
+
 export const maxExportFrames = 1800;
 export type ExportReview = {versionId: string; narrationJobId: string; captionVersions: number[]; visualRevision?: number};
 export type ExportInput = {
