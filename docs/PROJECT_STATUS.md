@@ -14,11 +14,11 @@ Delivery/testing policy (owner instruction, 2 December 2026): group related feat
 | Working software | Local Next.js app with saved briefs, Gemini storyboard planning, and durable Workflow execution |
 | Application features | F01–F04 and F07–F13 milestones accepted. F14–F17 in review |
 | UI | Saved Hindi and English briefs, autosave, conflict review, recent revision history and read-only storyboard progress/results |
-| Current work | Local MP4 rendering, cover image, private downloads and export history. [Browser checks](F18_F19_LOCAL_EXPORT.md) |
-| Next implementation slice | Hosted Workflow and Sandbox proof, then export recovery and personal usage |
-| Deployment | No hosted application deployment verified |
-| Blocking implementation now | Local export ready for browser review. This checkout is not linked to a Vercel project for hosted compute |
-| Repository | The prototype baseline was pushed. Workspace code, milestone documentation and storage are tracked in separate local commits |
+| Current work | Owner-only Vercel release through animated Preview. MP4 rendering and export history are available for [local review](F18_F19_LOCAL_EXPORT.md) |
+| Next implementation slice | Validate the hosted flow through Preview, then prove hosted MP4 rendering separately |
+| Deployment | [Animarth on Vercel](https://animarth.vercel.app) is Ready on Hobby from GitHub commit `0b6a08c`. Production uses the existing Atlas database and private R2 bucket. The hosted MP4 renderer is disabled |
+| Hosted acceptance | Production and localhost Google callbacks verified in Google Cloud. The hosted flow is ready for owner browser testing |
+| Repository | GitHub `main` contains the deployed application and is linked to the Vercel project |
 
 Generation comes first. Both Instagram and YouTube integrations remain required for full V1; completing generation alone is not the V1 finish line.
 
@@ -127,21 +127,22 @@ When blocked, add: blocker ID, affected features, observed evidence/date, attemp
 | Local sample | Previously accepted local Hindi video and sample notes | Preserve sample commands as the app is introduced; rerun relevant checks after changes |
 | Static designs | Reviewed Stitch references and correction checklist | Responsive implemented UI, accessibility and real interactions |
 | Local application shell | Production build, typecheck, browser checks and screenshots; see F01 evidence | Owner visual/font review, then auth/persistence/integrations |
-| Hosted app / integrations | None yet | F02–F28 acceptance evidence, bounded live provider tests when needed |
+| Hosted app through Preview | Production build Ready. Production and localhost callbacks are registered in Google Cloud. Automated HTTP checks passed for the sign-in page, private page redirect, private API rejection, and exact production callback in the Google sign-in request. Hosted auth initialized against Atlas and verified the auth indexes. All 22 local automated tests passed | Owner browser test of Google sign-in, storyboard planning, narration and captions, and animated Preview. No provider generation was run for deployment verification |
 | This tracker | Documentation-only change | No application test or deployment implied |
 
 For each implementation verification, record date, feature ID, command/scenario, result, environment (local/mocked/live/hosted), and evidence path or commit. Distinguish checks not run from passed checks. Keep media, secrets, tokens and signed URLs out of Git and this tracker. Do not close a feature while required checks or UX corrections remain unresolved.
 
 ## Next actions
 
-1. Owner runs the numbered F03 scenarios in its handoff doc, beginning with db:plan, db:migrate and db:check; report results before closing F03.
-2. Continue F04–F06 in dependency order to prove storage and hosted rendering before building the full editor. Hosted OAuth/Atlas configuration remains a deployment check; never put credentials here.
-3. Update this tracker at every slice completion or interruption, including remaining work and decisions made. Generation is the first usable milestone; social integrations finish V1.
+1. The owner signs in at the production URL and completes a brief through animated Preview. Check storyboard generation, narration playback, caption sync and sign-out.
+2. Continue F06 with a bounded hosted rendering proof after the Preview milestone is accepted.
+3. Record owner acceptance and verification evidence as each slice completes. Both social integrations remain in V1.
 
 ## Change log
 
 | Date | Change | Result / follow-up |
 | --- | --- | --- |
+| 3 December 2026 | Deployed the owner-only Animarth workspace to Vercel through animated Preview | Production build and unauthenticated checks passed. Verified the saved production Google callback. Owner sign-in and the generation flow await browser acceptance. MP4 rendering stays local |
 | 2 December 2026 | Owner accepted F02 and took ownership of manual testing; F03 implemented | Shared DB/migration/repository foundations; typecheck and 15 unit tests pass. Manual scenarios supplied; no F03 Atlas migration or manual test run by agent |
 | 2 December 2026 | Owner accepted F01; implemented F02 | Google/Atlas setup checked; 7 unit tests and 4 browser tests pass, 2 authenticated shell tests intentionally skipped without a live session. Awaiting owner consent/session verification; no deployment or commit |
 | 2 December 2026 | Built F01 after owner implementation go-ahead | Next.js shell, responsive routes, local fonts and workflow guide; automated/browser/sample checks recorded in F01 evidence. Visual acceptance pending; no deployment, provider generation or commit |
