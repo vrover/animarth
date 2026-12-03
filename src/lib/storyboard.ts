@@ -8,6 +8,7 @@ export type Scene = {
   title: string;
   narration: string;
   visualDescription: string;
+  art?: import('./illustration').Illustration;
   visualPlan?: SceneVisual;
   shots?: import('./shots').Shot[];
   layout: typeof layouts[number];

@@ -79,7 +79,7 @@ export async function acceptExport(c: DatabaseConnection, ownerId: string, proje
         const allowed=new Set(library.map(a=>a.id));
         const scenes=storyboard.content.scenes.map(({id,title,layout,labels,visualPlan,shots})=>{
           const selected=parseShots(cut?.scenes[id] ?? shots ?? [],allowed);
-          return {id,title,layout,labels,...(visualPlan ? {visualPlan} : {}),...(selected.length ? {shots:selected} : {})};
+          return {id,title,layout,labels,...(cut?.art?.[id] ? {art:cut.art[id]} : {}),...(visualPlan ? {visualPlan} : {}),...(selected.length ? {shots:selected} : {})};
         });
         const ids=usedImages(scenes);
         const input:ExportInput={scenes,audio,...(ids.length ? {images:library.filter(a=>ids.includes(a.id))} : {})};

@@ -16,7 +16,7 @@ type SceneMedia = {
   captions: CaptionCue[];
 };
 
-export type PreviewScene = Pick<EditableScene, 'id' | 'title' | 'layout' | 'labels' | 'visualPlan'> & {
+export type PreviewScene = Pick<EditableScene, 'id' | 'title' | 'layout' | 'labels' | 'visualPlan' | 'art'> & {
   shots?: RenderShot[];
   src: string;
   from: number;
@@ -27,7 +27,7 @@ export type PreviewScene = Pick<EditableScene, 'id' | 'title' | 'layout' | 'labe
 };
 export type PreviewTimeline = {scenes: PreviewScene[]; durationInFrames: number};
 
-export function buildPreviewTimeline(storyboard: Pick<EditableScene, 'id' | 'title' | 'layout' | 'labels' | 'visualPlan' | 'shots'>[], media: SceneMedia[], images: (VisualAsset & {src:string})[] = []): PreviewTimeline {
+export function buildPreviewTimeline(storyboard: Pick<EditableScene, 'id' | 'title' | 'layout' | 'labels' | 'visualPlan' | 'shots' | 'art'>[], media: SceneMedia[], images: (VisualAsset & {src:string})[] = []): PreviewTimeline {
   let from = 0;
   const scenes = storyboard.map(scene => {
     const audio = media.find(item => item.id === scene.id);
@@ -46,7 +46,7 @@ export function buildPreviewTimeline(storyboard: Pick<EditableScene, 'id' | 'tit
     });
     const entry = {
       id: scene.id, title: scene.title, layout: scene.layout, labels: scene.labels, visualPlan: scene.visualPlan,
-      ...(shots?.length ? {shots} : {}), src: audio.src, from, durationInFrames, lead, audioFrames, captions,
+      ...(scene.art ? {art:scene.art} : {}), ...(shots?.length ? {shots} : {}), src: audio.src, from, durationInFrames, lead, audioFrames, captions,
     };
     from += durationInFrames;
     return entry;

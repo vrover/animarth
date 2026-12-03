@@ -3,6 +3,7 @@ import type {OwnerBinding} from '../auth/policy';
 import {uuidPattern} from './schema';
 
 export type ProjectRecord = {
+  artLock?: {token:string;until:Date};
   storyboardMutation?: number;
   visualAssets?: import('../../lib/shots').VisualAsset[];
   visualCut?: import('../../lib/shots').VisualCut;

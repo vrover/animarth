@@ -1,4 +1,5 @@
 import {AbsoluteFill, Html5Audio, Sequence, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
+import {IllustrationStage} from './illustration-stage';
 import {ShotStage} from './shot-stage';
 import {brand} from '../config/brand';
 import type {PreviewScene} from '../lib/preview';
@@ -44,7 +45,7 @@ function SceneCard({scene, index, total, showCaptions}: {scene: PreviewScene; in
     background: `radial-gradient(ellipse at 80% 12%, ${colors.glow}, transparent 58%), ${colors.base}`,
     color: '#F8FAFE', fontFamily: 'Inter, "Noto Sans Devanagari", sans-serif', padding: '118px 92px',
   }}>
-    {scene.shots?.length ? <ShotStage shots={scene.shots} frame={frame} duration={scene.durationInFrames} title={scene.title}/> : <><div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 32}}>
+    {scene.shots?.length ? <ShotStage shots={scene.shots} frame={frame} duration={scene.durationInFrames} title={scene.title}/> : scene.art ? <IllustrationStage art={scene.art} progress={Math.max(0,Math.min(1,(frame-scene.lead)/scene.audioFrames))} title={scene.title}/> : <><div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 32}}>
       <strong>{brand.name}</strong><span style={{color: colors.accent}}>{index + 1} / {total}</span>
     </div>
     <div style={{marginTop: composed ? 68 : 104, transform: `translateY(${y}px)`}}>

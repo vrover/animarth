@@ -14,8 +14,8 @@ Delivery/testing policy (owner instruction, 2 December 2026): group related feat
 | Working software | Local Next.js app with saved briefs, Gemini storyboard planning, and durable Workflow execution |
 | Application features | F01–F04 and F07–F13 milestones accepted. F14–F17 in review |
 | UI | Saved Hindi and English briefs, autosave, conflict review, recent revision history and read-only storyboard progress/results |
-| Current work | Uploaded visual references, Gemini multi-shot planning, editable placement and shared preview/MP4 rendering implemented. Owner acceptance pending. |
-| Next implementation slice | Review a photo-and-plan reel and a second subject through hosted export. |
+| Current work | Text-only illustration generation, optional public-domain photos and editable uploaded shots reach preview and MP4. Owner acceptance pending. |
+| Next implementation slice | Review the existing Kailasa project with generated artwork and zero uploads, then compare the hosted MP4. |
 | Deployment | [Animarth on Vercel](https://animarth.vercel.app) uses Hobby, with Functions and the Sandbox renderer in Mumbai (`bom1`). Production uses the existing Atlas database and private R2 bucket |
 | Hosted acceptance | Production and localhost Google callbacks verified. Owner confirmed hosted MP4 export works. Specific closed-tab and export-history scenarios remain unreported |
 | Repository | GitHub `main` contains the deployed application and is linked to the Vercel project |
@@ -167,3 +167,11 @@ Local inputs under `artifacts/reference/media/` are `field.png`, `market.png` an
 - The approved storyboard supplies the initial shots. Preview edits are versioned separately from narration on the project and checked for conflicting saves. Each accepted export snapshots the reviewed shots and assets; both local and hosted workers stage unique image files. New clips retain word timings; older clips estimate cue positions within caption groups. Missing cues use a spaced cut.
 - Verification: 26 automated tests passed. The production worker rendered a local four-effect 1080×1920 MP4 fixture, the two-topic planner contract passed with a mocked provider, and the production build included the worker sources. No live AI calls were made for these checks.
 - Owner browser checks: upload a photo and plan before generating; inspect storyboard shot thumbnails; approve and narrate; edit a route point under Preview; save and reload; export and compare the placement against preview. Repeat with another topic and confirm an existing project still plays. Live AI selection quality, mobile usability and hosted image-based export await owner acceptance.
+
+### Text-only illustrated previews (3 December 2026)
+
+An approved, narrated storyboard now offers **Generate illustrated preview** for scenes without image shots. The app makes one Gemini text-art request per missing scene, drawing a layered editorial scene from the brief, source notes, narration and visual direction. Layers can appear, disappear or trace as playback progresses. Where Gemini requests a documentary photograph, Animarth searches Wikimedia Commons and can use a matching public-domain or CC0 image. The generated illustration remains available when photo sourcing is unsuccessful. A photo's source link is retained in the visual library.
+
+Art is attached to the reviewed version separately from narration. A project-scoped lease guards concurrent requests, and each completed scene is saved. Keep Preview open for the sequence; reopening it resumes from the remaining scenes. Export snapshots the same drawing data and images shown in playback.
+
+Automated evidence includes 28 passing tests, a mocked zero-upload upgrade and reuse check, production compilation and a playable local MP4 fixture from the export worker. This evidence covers the pipeline; the actual Kailasa artwork, subject accuracy and hosted visual match await owner review. Owner test on the existing project: Preview → Generate illustrated preview → play → export and compare.

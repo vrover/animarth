@@ -4,7 +4,7 @@ import type {EditableScene, StoryboardRevision} from './storyboard';
 export const maxExportFrames = 1800;
 export type ExportReview = {versionId: string; narrationJobId: string; captionVersions: number[]; visualRevision?: number};
 export type ExportInput = {
-  scenes: Pick<EditableScene, 'id' | 'title' | 'layout' | 'labels' | 'visualPlan' | 'shots'>[];
+  scenes: Pick<EditableScene, 'id' | 'title' | 'layout' | 'labels' | 'visualPlan' | 'shots' | 'art'>[];
   images?: import('./shots').VisualAsset[];
   audio: {sceneId: string; assetId: string; captions: CaptionCue[]; words?: CaptionCue[]}[];
 };

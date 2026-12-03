@@ -25,8 +25,8 @@ export function VisualLibrary({projectId}:{projectId:string}) {
     } catch(e){setMessage((e as Error).message);} finally{setBusy(false);}
   }
   return <section className="brief-fields"><h3>Visual references</h3>
-    <p className="helper">Upload photos, plans or screenshots before generating. Gemini receives a resized copy of each image. Choose descriptive filenames.</p>
-    {assets.length>0 && <div className="asset-strip">{assets.map(a=><figure key={a.id}><img alt="" src={url+'?image='+a.id}/><figcaption>{a.name}</figcaption></figure>)}</div>}
+    <p className="helper">Optional. Animarth can illustrate a text-only brief in Preview. Upload images when you want specific photos, plans or screenshots included. Gemini receives resized copies.</p>
+    {assets.length>0 && <div className="asset-strip">{assets.map(a=><figure key={a.id}><img alt="" src={url+'?image='+a.id}/><figcaption>{a.source ? <a href={a.source} target="_blank" rel="noreferrer">{a.name}</a> : a.name}</figcaption></figure>)}</div>}
     <label>{busy ? 'Uploading…' : 'Upload image'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || assets.length>=8}
       onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void upload(file);}}/></label>
     <small>JPEG, PNG or WebP · 4 MB each · {assets.length}/8</small>

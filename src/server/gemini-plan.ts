@@ -67,7 +67,7 @@ export function parseStoryboard(value: unknown, sourceCount: number, requireVisu
   return {hook: line(data.hook, 180), scenes};
 }
 
-export const plannerPromptVersion = 'storyboard-v3-composed-scenes';
+export const plannerPromptVersion = 'storyboard-v4-editorial-direction';
 type ProviderUsage = {
   model: string; interactionId: string | null; inputTokens: number | null;
   outputTokens: number | null; totalTokens: number | null; promptVersion: string;
@@ -75,7 +75,7 @@ type ProviderUsage = {
 export type PlanResult = {storyboard: Storyboard; provider: ProviderUsage} |
   {proposal: Scene; provider: ProviderUsage} | {message: string; provider?: ProviderUsage};
 
-async function requestInteraction(key: string, body: string) {
+export async function requestInteraction(key: string, body: string) {
   const budgetMs = 55_000;
   const deadline = Date.now() + budgetMs;
   const signal = AbortSignal.timeout(budgetMs);
@@ -117,7 +117,7 @@ export async function generatePlan(draft: DraftContent, model: string, regenerat
     ...sceneActionIds.map(id => `${id}: ${sceneActions[id].action}`),
     'For a rice cultivation explainer, show sowing, sprouting, and harvesting with their matching actions if the brief covers them. For rooftop solar, match the stages of capture, storage, and power use to the brief. Do not introduce battery storage if the brief describes a system without it.',
     'For flower farming or a farm-to-market budget, use flower-harvest for picking flowers, produce-weigh for saleable yield or sorting loss, expense-ledger for costs, price-compare for two price scenarios, and market-delivery for sale or transport. Use a different setting for each distinct beat. Put exact figures and units from the notes in the scene labels, aligned with the spoken calculation. Keep hypothetical figures framed as examples.',
-    'For a composed action output visualPlan with only action. For other subjects or events use action diagram with arrangement and elements. Describe the actual diagram honestly. Avoid suggesting footage, custom illustrations, or unsupported effects.',
+    'For a composed action output visualPlan with only action. For other subjects or events use action diagram with arrangement and elements. Keep this diagram as a draft fallback. In visualDescription direct the finished educational shot, including setting, focal subject, perspective and the physical change the viewer should see. The illustration pass will use this direction.',
     'For a rewrite, use the selected scene’s existing visual direction as guidance unless the requested change supplies a new direction.',
     'Choose topic-specific symbols, with motion that helps explain the idea. Use focus for exactly one element, compare for exactly two, cluster or flow for two to four, and cycle for three or four. Flow and cycle connect elements in the listed order. Use cluster when there is no directional relationship.',
     'For example, a scene about evaporation can use a cluster of sun (pulse), water (appear) and droplet (rise). A scene comparing battery states can use compare with two battery symbols and labels that distinguish the states.',
@@ -153,7 +153,7 @@ export async function generatePlan(draft: DraftContent, model: string, regenerat
     model: typeof result.model === 'string' ? result.model : model,
     interactionId: typeof result.id === 'string' ? result.id : null,
     inputTokens: count(usage.total_input_tokens), outputTokens: count(usage.total_output_tokens),
-    totalTokens: count(usage.total_tokens), promptVersion: images.length ? 'editorial-shots-v1' : regeneration ? 'scene-regeneration-v3-composed-scenes' : plannerPromptVersion,
+    totalTokens: count(usage.total_tokens), promptVersion: images.length ? 'editorial-shots-v1' : regeneration ? 'scene-regeneration-v4-editorial-direction' : plannerPromptVersion,
   };
   try {
     if (result.status !== 'completed' || !Array.isArray(result.steps)) throw new Error();

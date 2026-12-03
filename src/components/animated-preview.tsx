@@ -60,7 +60,26 @@ export function AnimatedPreview({version, job, baseUrl, visible, stale, seekRequ
     return ()=>{live=false;};
   },[visible,visualUrl,refreshImages]);
   const cut=library?.cut?.versionId===version.id ? library.cut : null;
-  const scenes=useMemo(()=>version.content.scenes.map(s=>({...s,shots:s.id===selected && edits!==null ? edits : cut?.scenes[s.id] ?? s.shots})),[version.content.scenes,selected,edits,cut]);
+  const scenes=useMemo(()=>version.content.scenes.map(s=>({...s,art:cut?.art?.[s.id],shots:s.id===selected && edits!==null ? edits : cut?.scenes[s.id] ?? s.shots})),[version.content.scenes,selected,edits,cut]);
+  const missingArt=scenes.filter(s=>!s.shots?.length && !s.art);
+  const preparing=useRef(false);
+  const [generation,setGeneration]=useState('');
+  async function preparePreview() {
+    if(!library || stale || preparing.current || edits!==null) return;
+    preparing.current=true;
+    setVisualError('');
+    try {
+      if(missingArt.length) onVisualChange();
+      for(const [index,scene] of missingArt.entries()) {
+        setGeneration('Illustrating '+(index+1)+' of '+missingArt.length+' · '+scene.title);
+        const result=await visualRequest(visualUrl+'/illustrate',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},
+          body:JSON.stringify({versionId:version.id,sceneId:scene.id})});
+        setLibrary(result);
+      }
+      setOpen(true);
+    } catch(error){setVisualError((error as Error).message);}
+    finally {preparing.current=false;setGeneration('');}
+  }
   const selectedScene=scenes.find(s=>s.id===selected)!;
   async function saveVisuals() {
     if (!edits || saving) return;
@@ -108,7 +127,13 @@ export function AnimatedPreview({version, job, baseUrl, visible, stale, seekRequ
   return <section className="animated-preview" aria-labelledby="animated-preview-title">
     <h4 id="animated-preview-title">Animated preview</h4>
     {stale && <p role="status">This preview uses the last saved version. Save and approve your storyboard changes to refresh it.</p>}
-    {!open && <Button variant="secondary" onClick={() => setOpen(true)}>Load animated preview</Button>}
+    {(!open || missingArt.length>0) && <>
+      {library && missingArt.length>0 && <p className="helper">Create artwork from your brief for {missingArt.length} scene(s). Uses Gemini text tokens. Keep this tab open while generating. Completed scenes are saved.</p>}
+      <Button variant="secondary" disabled={!library || stale || saving || edits!==null || Boolean(generation)} onClick={()=>void preparePreview()}>
+        {generation || (missingArt.length ? 'Generate illustrated preview' : 'Load animated preview')}
+      </Button>
+      {!open && library && missingArt.length>0 && !generation && <Button variant="ghost" onClick={()=>setOpen(true)}>Play current draft</Button>}
+    </>}
     {open && !lengths && !loadError && <p role="status">Reading scene audio durations…</p>}
     {visualError && <p role="alert">{visualError} <Button variant="ghost" onClick={()=>refresh(n=>n+1)}>Reload visuals</Button></p>}
     {(loadError || (lengths && library && !timeline)) && <p role="alert">Could not prepare the preview from the stored audio. <Button variant="ghost" onClick={() => setRetry(value => value + 1)}>Retry preview</Button></p>}
@@ -123,10 +148,10 @@ export function AnimatedPreview({version, job, baseUrl, visible, stale, seekRequ
         <label>Scene<select disabled={edits!==null || saving} value={selected} onChange={e=>{setSelected(e.target.value);player.current?.seekTo(timeline.scenes.find(s=>s.id===e.target.value)!.from);}}>
           {scenes.map((s,i)=><option key={s.id} value={s.id}>{i+1}. {s.title}</option>)}</select></label>
         <ShotEditor key={selected} url={visualUrl} shots={selectedScene.shots ?? []} assets={library.assets}
-          dirty={edits!==null} busy={saving || stale} onChange={v=>{setEdits(v);onVisualChange();}} onDiscard={()=>setEdits(null)} onSave={()=>void saveVisuals()}/>
+          dirty={edits!==null} busy={saving || stale || Boolean(generation)} onChange={v=>{setEdits(v);onVisualChange();}} onDiscard={()=>setEdits(null)} onSave={()=>void saveVisuals()}/>
       </details>}
       <div className="export-files">
-        <Button variant="secondary" disabled={edits!==null || saving || stale || missingCaptions || timeline.durationInFrames > maxExportFrames}
+        <Button variant="secondary" disabled={Boolean(generation) || edits!==null || saving || stale || missingCaptions || timeline.durationInFrames > maxExportFrames}
           onClick={() => onReview(reviewFor(version, job,cut?.revision))}>Continue to Export</Button>
       </div>
     </>}

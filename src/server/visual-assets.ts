@@ -18,7 +18,7 @@ export async function imageUrl(p: ProjectRecord, id: string) {
   const storage=createR2Storage();
   try {return await storage.signRead(imageRef(p,id),120);} finally {storage.close();}
 }
-export async function uploadImage(db: Db, p: ProjectRecord, id: string, name: string, bytes: Buffer) {
+export async function uploadImage(db: Db, p: ProjectRecord, id: string, name: string, bytes: Buffer, sourceUrl?:string) {
   const limit = () => new ProjectError('IMAGE_LIMIT','Use up to eight images per project.');
   let encoded;
   try {
@@ -27,7 +27,7 @@ export async function uploadImage(db: Db, p: ProjectRecord, id: string, name: st
     if (!['jpeg','png','webp'].includes(meta.format ?? '') || (meta.pages ?? 1)>1) throw new Error();
     encoded=await source.rotate().resize({width:2048,height:2048,fit:'inside',withoutEnlargement:true}).flatten({background:'white'}).jpeg({quality:85}).toBuffer({resolveWithObject:true});
   } catch {throw new ProjectError('INVALID_IMAGE','Choose a still PNG, JPEG or WebP under 36 megapixels.');}
-  const asset: VisualAsset={id,name,width:encoded.info.width,height:encoded.info.height};
+  const asset: VisualAsset={id,name,...(sourceUrl ? {source:sourceUrl} : {}),width:encoded.info.width,height:encoded.info.height};
   const existing=p.visualAssets?.find(a=>a.id===id);
   if (!existing && (p.visualAssets?.length ?? 0)>=8) throw limit();
   const storage=createR2Storage();
@@ -68,7 +68,7 @@ export async function saveCut(db: Db, p: ProjectRecord, body: Record<string, unk
     throw conflict();
   }
   scenes[sceneId]=shots;
-  const cut={versionId,revision:current+1,scenes};
+  const cut={...(prior?.versionId===versionId ? prior : {}),versionId,revision:current+1,scenes};
   const changed=await db.collection<ProjectRecord>('projects').updateOne({_id:p._id,ownerId:p.ownerId,currentRevisionId:p.currentRevisionId,mediaEpoch:p.mediaEpoch,mediaState:'open',
     storyboardMutation:p.storyboardMutation ?? {$exists:false},...(prior ? {'visualCut.versionId':prior.versionId,'visualCut.revision':prior.revision} : {visualCut:{$exists:false}})},{$set:{visualCut:cut}});
   if (!changed.matchedCount) throw conflict();

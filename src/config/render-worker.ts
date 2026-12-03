@@ -8,6 +8,8 @@ export const renderWorkerFiles = [
   'src/lib/shots.ts',
   'src/lib/projects.ts',
   'src/video/shot-stage.tsx',
+  'src/video/illustration-stage.tsx',
+  'src/lib/illustration.ts',
   'src/lib/video-export.ts',
   'src/video/export-index.tsx',
   'src/video/storyboard-preview.tsx',

@@ -4,8 +4,8 @@ import type {CaptionCue} from './narration';
 export const effects = ['frame', 'highlight', 'trace', 'reveal'] as const;
 export type Point = {x: number; y: number};
 export type Shot = {assetId: string; cue: string; effect: typeof effects[number]; points: Point[]; zoom: number};
-export type VisualAsset = {id: string; name: string; width: number; height: number};
-export type VisualCut = {versionId: string; revision: number; scenes: Record<string, Shot[]>};
+export type VisualAsset = {id: string; name: string; width: number; height: number; source?:string};
+export type VisualCut = {versionId: string; revision: number; scenes: Record<string, Shot[]>; art?:Record<string,import('./illustration').Illustration>};
 export type RenderShot = Shot & {src: string; width: number; height: number; start: number};
 export const defaultPoints = [{x: .3, y: .35}, {x: .7, y: .65}];
 
