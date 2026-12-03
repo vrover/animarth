@@ -64,22 +64,22 @@ export function ExportPanel({projectId, visible, review, canPreview, onPreview}:
   const running = data?.items.some(item => item.state === 'queued' || item.state === 'rendering');
   return <section id="stage-export" className="project-stage panel storyboard-panel" hidden={!visible} aria-labelledby="export-title">
     <div className="section-heading"><h2 id="export-title">Export</h2>
-      {review && data?.localRenderer && <Button disabled={busy || running || Boolean(loadError)} onClick={() => void send(review)}>
+      {review && data?.renderer && <Button disabled={busy || running || Boolean(loadError)} onClick={() => void send(review)}>
         {busy ? 'Starting…' : 'Approve and export MP4'}
       </Button>}
     </div>
     <p className="helper">1080 × 1920 · 30 fps · H.264 / AAC · up to 60 seconds</p>
     {loading && <p role="status">Loading exports…</p>}
-    {data && !data.localRenderer && <p>Rendering is available on the local Animarth server.</p>}
+    {data && !data.renderer && <p>MP4 rendering is unavailable in this environment.</p>}
     {!review && <p>Review the animated preview for the current version before starting a new export.
       {canPreview && <Button variant="ghost" onClick={onPreview}>Go to Preview</Button>}</p>}
     {error && <p role="alert">{error}</p>}
     {loadError && <p role="status">{loadError}</p>}
-    {data?.localRenderer && <p className="helper">You can leave this screen while the local server renders.</p>}
+    {data?.renderer && <p className="helper">You can close this page while the video renders.</p>}
     <h3>Export history</h3>
     {data && !data.items.length && <p>No exports yet.</p>}
     <div className="export-history">{data?.items.map(item => <ExportRow key={item.id} item={item} url={url}
-      resume={data.localRenderer ? () => void send({resume: item.id}) : undefined} busy={busy}/>)}</div>
+      resume={data.renderer ? () => void send({resume: item.id}) : undefined} busy={busy}/>)}</div>
   </section>;
 }
 

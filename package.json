@@ -31,6 +31,7 @@
     "@remotion/bundler": "4.0.548",
     "@remotion/player": "4.0.548",
     "@remotion/renderer": "4.0.548",
+    "@vercel/sandbox": "5.1.0",
     "better-auth": "1.7.29",
     "lucide-react": "1.85.0",
     "mediabunny": "1.66.0",

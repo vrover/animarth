@@ -35,6 +35,10 @@ export async function runRenderer(directory: string, input: ExportInput, progres
       else reject(new Error('Local video render failed.'));
     });
   });
+  return readRenderOutput(directory);
+}
+
+export async function readRenderOutput(directory: string) {
   const video = path.join(directory, 'video.mp4');
   const cover = path.join(directory, 'cover.png');
   const [videoStat, coverStat] = await Promise.all([stat(video), stat(cover)]);

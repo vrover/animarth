@@ -14,10 +14,10 @@ Delivery/testing policy (owner instruction, 2 December 2026): group related feat
 | Working software | Local Next.js app with saved briefs, Gemini storyboard planning, and durable Workflow execution |
 | Application features | F01–F04 and F07–F13 milestones accepted. F14–F17 in review |
 | UI | Saved Hindi and English briefs, autosave, conflict review, recent revision history and read-only storyboard progress/results |
-| Current work | Owner-only Vercel release through animated Preview. MP4 rendering and export history are available for [local review](F18_F19_LOCAL_EXPORT.md) |
-| Next implementation slice | Validate the hosted flow through Preview, then prove hosted MP4 rendering separately |
-| Deployment | [Animarth on Vercel](https://animarth.vercel.app) is Ready on Hobby from GitHub commit `9f0d46e`. Vercel Functions run in Mumbai (`bom1`), matching ShaadiSorted. Production uses the existing Atlas database and private R2 bucket. The hosted MP4 renderer is disabled |
-| Hosted acceptance | Production and localhost Google callbacks verified in Google Cloud. The hosted flow is ready for owner browser testing |
+| Current work | Owner-only hosted MP4 rendering and private downloads. [Browser checks](F18_F19_LOCAL_EXPORT.md) |
+| Next implementation slice | Validate the hosted flow through Export, then continue export recovery and usage |
+| Deployment | [Animarth on Vercel](https://animarth.vercel.app) uses Hobby, with Functions and the Sandbox renderer in Mumbai (`bom1`). Production uses the existing Atlas database and private R2 bucket |
+| Hosted acceptance | Production and localhost Google callbacks verified. Browser acceptance through hosted Export is pending |
 | Repository | GitHub `main` contains the deployed application and is linked to the Vercel project |
 
 Generation comes first. Both Instagram and YouTube integrations remain required for full V1; completing generation alone is not the V1 finish line.
@@ -47,7 +47,7 @@ Statuses: **Not started**, **In progress**, **Blocked**, **In review**, **Comple
 | F03 | Atlas/schema bootstrap | Complete | Owner reports browser flows working; agent applied/checked foundation migration without issues | [Evidence](F03_DATABASE_FOUNDATIONS.md) |
 | F04 | Private R2 round trip | Complete | Live adapter check passed for upload, safe retry, changed-content rejection, presigned read and verified deletion. Browser CORS is planned with preview | `src/server/storage/r2.ts`, `npm run r2:check` |
 | F05 | Persistent job status | In review | Planning jobs, deduplication, local Workflow execution and owner polling delivered. Automated dispatch reconciliation remains pending | [Evidence](F05_F09_F10_STORYBOARD_PLANNING.md) |
-| F06 | Hosted sample render | Not started | Workflow/Sandbox/R2 proof with browser closed; record actual resources/allowance | — |
+| F06 | Hosted sample render | In review | Two Mumbai Sandbox fixtures rendered within budget and private R2 downloads passed. Owner to verify the deployed Workflow with the browser closed | [Evidence](F18_F19_LOCAL_EXPORT.md) |
 | F07 | Create/list projects | Complete | Owner confirmed project draft milestone works in browser | [Evidence](F07_F08_PROJECT_DRAFTS.md) |
 | F08 | Autosave/revision history | Complete for brief milestone | Owner confirmed browser milestone works. Full snapshot browsing/adoption remains planned | [Evidence](F07_F08_PROJECT_DRAFTS.md) |
 | F09 | Gemini Interactions adapter | Complete | Owner confirmed live Flash-Lite generation for Hindi and English. Stateless request, validation, and usage capture checked against a fixture | [Evidence](F05_F09_F10_STORYBOARD_PLANNING.md) |
@@ -59,8 +59,8 @@ Statuses: **Not started**, **In progress**, **Blocked**, **In review**, **Comple
 | F15 | Audio reuse/pronunciation | In review | Spoken override changes only the affected clip. Owner browser test pending | [Evidence](F15_F17_ANIMATED_PREVIEW.md) |
 | F16 | Captions/timing correction | In review | Saved text/timing corrections reuse audio. Owner browser test pending | [Evidence](F15_F17_ANIMATED_PREVIEW.md) |
 | F17 | Narrated preview | In review | Preview supports six composed rice and solar actions and general diagrams. Owner browser check of the composed scenes remains pending | [Evidence](F15_F17_ANIMATED_PREVIEW.md) |
-| F18 | Approve/export | In review | Explicit local render from the reviewed storyboard and captions. MP4 and automatic cover validated. Hosted worker and cover selection remain pending | [Evidence](F18_F19_LOCAL_EXPORT.md) |
-| F19 | Download/export history | In review | Retained local export history with fresh, owner-scoped private R2 download links. Owner browser verification pending | [Evidence](F18_F19_LOCAL_EXPORT.md) |
+| F18 | Approve/export | In review | Local and hosted render from the reviewed storyboard and captions. MP4 and automatic cover validated. Owner acceptance and cover selection remain pending | [Evidence](F18_F19_LOCAL_EXPORT.md) |
+| F19 | Download/export history | In review | Retained export history with fresh, owner-scoped private R2 download links. Owner browser verification pending | [Evidence](F18_F19_LOCAL_EXPORT.md) |
 | F20 | Recovery/cancellation safeguards | Not started | Safe retries and uncertain-outcome reconciliation; no active-export cancel UI | — |
 | F21 | Personal usage | Not started | Real usage by unit, unknown/error states, no pricing/allowance product feature | — |
 | F22 | Finish/clear media | Not started | Explicit saved-copy/publication checks, consumer protection, resumable deletion | — |
@@ -134,14 +134,15 @@ For each implementation verification, record date, feature ID, command/scenario,
 
 ## Next actions
 
-1. The owner signs in at the production URL and completes a brief through animated Preview. Check storyboard generation, narration playback, caption sync and sign-out.
-2. Continue F06 with a bounded hosted rendering proof after the Preview milestone is accepted.
+1. The owner signs in at the production URL and completes a brief through animated Preview. Check storyboard generation, narration playback and caption sync.
+2. Export the approved Preview, close and reopen the tab, then check the MP4, cover, and same-input export reuse.
 3. Record owner acceptance and verification evidence as each slice completes. Both social integrations remain in V1.
 
 ## Change log
 
 | Date | Change | Result / follow-up |
 | --- | --- | --- |
+| 3 December 2026 | Added hosted MP4 export on Vercel Hobby | Mumbai Sandbox rendered a 59.3-second fixture in 152 seconds. Private R2 downloads and build trace verified. Deployed Workflow awaits owner browser acceptance |
 | 3 December 2026 | Pinned Vercel Functions to Mumbai to match ShaadiSorted | Production deployment and the live sign-in response confirmed `bom1`. Auth initialized against Atlas and unauthenticated requests to the projects API returned 401. Atlas region remains unconfirmed |
 | 3 December 2026 | Deployed the owner-only Animarth workspace to Vercel through animated Preview | Production build and unauthenticated checks passed. Verified the saved production Google callback. Owner sign-in and the generation flow await browser acceptance. MP4 rendering stays local |
 | 2 December 2026 | Owner accepted F02 and took ownership of manual testing; F03 implemented | Shared DB/migration/repository foundations; typecheck and 15 unit tests pass. Manual scenarios supplied; no F03 Atlas migration or manual test run by agent |

@@ -11,7 +11,7 @@ export type ExportItem = {
   id: string; storyboardVersion: number; state: 'queued' | 'rendering' | 'ready' | 'failed';
   stage: string; percent: number; createdAt: string; duration?: number; message?: string;
 };
-export type ExportList = {items: ExportItem[]; localRenderer: boolean};
+export type ExportList = {items: ExportItem[]; renderer: 'local' | 'hosted' | null};
 
 export function reviewFor(version: StoryboardRevision, narration: NarrationStatus): ExportReview {
   return {

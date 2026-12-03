@@ -12,6 +12,7 @@ import type {ProjectRecord} from './db/repositories';
 import {withDatabaseTransaction} from './db/transactions';
 import {canRenderLocally, ExportDurationError, runRenderer, stageExportAudio} from './local-render';
 import {approvedExportInput} from './narration-jobs';
+import {runSandboxRenderer} from './sandbox-render';
 import {createR2Storage, type MediaObject} from './storage/r2';
 
 type Scope = {ownerId: string; projectId: string; mediaEpoch: number};
@@ -29,10 +30,15 @@ const active = ['queued', 'rendering'] as const;
 const scopeOf = ({ownerId, projectId, mediaEpoch}: Scope) => ({ownerId, projectId, mediaEpoch});
 const renderProfile = 'portrait-avc-aac-v1';
 
+function exportRenderer(): ExportList['renderer'] {
+  if (canRenderLocally()) return 'local';
+  return process.env.VERCEL === '1' && process.env.ANIMARTH_ENABLE_HOSTED_EXPORT === '1' ? 'hosted' : null;
+}
+
 async function expire(c: DatabaseConnection, ownerId: string, session: ClientSession) {
   const slot = await slots(c).findOneAndDelete({_id: ownerId, deadline: {$lte: new Date()}}, {session});
   if (slot) await jobs(c).updateOne({_id: slot.jobId, ownerId, state: {$in: [...active]}}, {$set: {
-    state: 'failed', stage: 'Interrupted', message: 'The local render did not finish. Review the current preview and retry.',
+    state: 'failed', stage: 'Interrupted', message: 'The render did not finish. Review the current preview and retry.',
   }}, {session});
 }
 
@@ -45,11 +51,11 @@ export async function listExports(c: DatabaseConnection, ownerId: string, projec
   const expired = await slots(c).findOne({_id: ownerId, deadline: {$lte: new Date()}}, {projection: {_id: 1}});
   if (expired) await withDatabaseTransaction(c, session => expire(c, ownerId, session));
   const items = await jobs(c).find({ownerId, projectId}).sort({createdAt: -1, _id: -1}).limit(25).toArray();
-  return {items: items.map(exportItem), localRenderer: canRenderLocally()};
+  return {items: items.map(exportItem), renderer: exportRenderer()};
 }
 
 export async function acceptExport(c: DatabaseConnection, ownerId: string, projectId: string, review: ExportReview, key: string) {
-  if (!canRenderLocally()) throw new ProjectError('EXPORT_UNAVAILABLE', 'Exports currently require the local Animarth server.', 503);
+  if (!exportRenderer()) throw new ProjectError('EXPORT_UNAVAILABLE', 'MP4 rendering is unavailable in this environment.', 503);
   for (let attempt = 0; ; attempt++) {
     try {
       return await withDatabaseTransaction(c, async session => {
@@ -100,7 +106,7 @@ export async function dispatchExport(c: DatabaseConnection, job: Job, start: () 
 
 export async function getQueuedExport(c: DatabaseConnection, ownerId: string, projectId: string, id: string) {
   const job = await jobs(c).findOne({_id: id, ownerId, projectId});
-  if (!job || !canRenderLocally()) throw new ProjectError('EXPORT_UNAVAILABLE', 'This export cannot be resumed here.', 409);
+  if (!job || !exportRenderer()) throw new ProjectError('EXPORT_UNAVAILABLE', 'This export cannot be resumed here.', 409);
   return job;
 }
 
@@ -119,6 +125,9 @@ export async function executeExport(c: DatabaseConnection, id: string) {
   let directory: string | undefined;
   let storage: ReturnType<typeof createR2Storage> | undefined;
   try {
+    const renderer = exportRenderer();
+    if (!renderer) throw new Error('This environment has no configured render worker.');
+    const render = renderer === 'hosted' ? runSandboxRenderer : runRenderer;
     storage = createR2Storage();
     const scope = scopeOf(job);
     directory = await mkdtemp(path.join(tmpdir(), 'animarth-render-'));
@@ -126,7 +135,8 @@ export async function executeExport(c: DatabaseConnection, id: string) {
     await stageExportAudio(directory, job.input, signAudio);
     let last = 4;
     let updates = Promise.resolve();
-    const rendered = await runRenderer(directory, job.input, percent => {
+    if (renderer === 'hosted') await jobs(c).updateOne({_id: id, state: 'rendering'}, {$set: {stage: 'Preparing render worker', percent: 8}});
+    const rendered = await render(directory, job.input, percent => {
       if (percent < last + 5) return;
       last = percent;
       updates = updates.then(async () => {
