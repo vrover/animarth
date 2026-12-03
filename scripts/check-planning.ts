@@ -14,11 +14,14 @@ const owner = randomUUID();
 const realFetch = globalThis.fetch;
 let calls = 0;
 let stage = 'draft setup';
-const scene = {title: 'Evaporation', narration: 'Sunlight warms the water.', visualDescription: 'Show rising droplets.', layout: 'diagram', labels: ['Sunlight'], sourceNumbers: [1],
-  visualPlan: {version: 1, arrangement: 'cluster', elements: [{symbol: 'water', motion: 'appear', label: ''}, {symbol: 'droplet', motion: 'rise', label: 'Evaporation'}]}};
-const storyboard = {hook: 'Where does rain come from?', scenes: [scene, scene, scene]};
+const scene = {title: 'Planting', narration: 'Plant the seeds.', visualDescription: 'Show seeds landing in a paddy.', layout: 'diagram', labels: ['Planting'], sourceNumbers: [1],
+  visualPlan: {version: 2, action: 'rice-sow'}};
+const diagram = {...scene, title: 'The crop cycle', visualDescription: 'Use an arrow to link a seed and a plant.',
+  visualPlan: {version: 1, arrangement: 'flow', elements: [{symbol: 'seed', motion: 'appear', label: ''}, {symbol: 'sprout', motion: 'grow', label: ''}]}};
+const storyboard = {hook: 'How does rice grow?', scenes: [scene, scene, diagram]};
+const providerStoryboard = {...storyboard, scenes: [scene, scene, {...diagram, visualPlan: {...diagram.visualPlan, action: 'diagram'}}]};
 try {
-  const input = validateBrief({brief: {topic: 'Water cycle', language: 'en-IN', targetSeconds: 30}, sources: [{title: 'Water notes', text: 'Water evaporates.'}]});
+  const input = validateBrief({brief: {topic: 'Rice cultivation', language: 'en-IN', targetSeconds: 30}, sources: [{title: 'Cultivation notes', text: 'Rice plants grow from seeds.'}]});
   const {project} = await saveProject(connection, owner, randomUUID(), input);
   const key = randomUUID();
   stage = 'acceptance and idempotency';
@@ -44,7 +47,7 @@ try {
     assert.ok(request.response_format.schema.properties.scenes.items.required.includes('visualPlan'));
     assert.equal((init?.headers as Record<string, unknown>)['Api-Revision'], '2026-05-20');
     return Response.json({id: 'fixture', status: 'completed', model: request.model, usage: {total_tokens: 90},
-      steps: [{type: 'model_output', content: [{type: 'text', text: JSON.stringify(storyboard)}]}]});
+      steps: [{type: 'model_output', content: [{type: 'text', text: JSON.stringify(providerStoryboard)}]}]});
   };
   assert.throws(() => parseStoryboard(storyboard, 0), /references/);
   const changed = await saveProject(connection, owner, randomUUID(), {...input, title: 'Newer brief'}, {id: project.id, expectedRevisionId: project.currentRevisionId});
@@ -113,7 +116,7 @@ try {
   const original = await editStoryboard(connection, scope, randomUUID(), {kind: 'open', jobId: alternate._id});
   assert.deepEqual(original.content.scenes[0].visualPlan, scene.visualPlan);
   const edit = {kind: 'save', versionId: original.id, content: {...original.content,
-    hook: 'How rain returns', scenes: [...original.content.scenes].reverse()}} as const;
+    hook: 'From seed to rice', scenes: [...original.content.scenes].reverse()}} as const;
   const saveKey = randomUUID();
   const saved = await editStoryboard(connection, scope, saveKey, edit);
   assert.equal(saved.number, 2);
@@ -126,7 +129,8 @@ try {
 
   stage = 'scene regeneration and explicit apply';
   const target = {versionId: saved.id, sceneId: saved.content.scenes[1].id, direction: 'Explain the cycle in everyday words.'};
-  const candidate = {...scene, title: 'Where water goes', narration: 'A puddle shrinks as water becomes vapour.'};
+  const candidate = {...scene, title: 'A seed sprouts', narration: 'The roots grow down and a shoot grows up.',
+    visualDescription: 'Show roots growing below the soil and a shoot emerging.', visualPlan: {version: 2, action: 'rice-germinate'}};
   globalThis.fetch = async (_url, init) => {
     const body = JSON.parse(String(init?.body));
     assert.equal(JSON.parse(body.input).selectedSceneId, target.sceneId);

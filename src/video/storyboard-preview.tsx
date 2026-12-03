@@ -2,6 +2,7 @@ import {AbsoluteFill, Html5Audio, Sequence, interpolate, useCurrentFrame, useVid
 import {brand} from '../config/brand';
 import type {PreviewScene} from '../lib/preview';
 import {SceneVisualStage} from './scene-visual';
+import {ComposedSceneStage} from './composed-scenes';
 
 const palette = {
   hero: {accent: '#ACB7FF', base: '#101938', glow: '#38488F'},
@@ -37,6 +38,7 @@ function SceneCard({scene, index, total}: {scene: PreviewScene; index: number; t
   const y = interpolate(frame, [0, 12], [40, 0], clamp);
   const time = (frame - scene.lead) / fps;
   const caption = scene.captions.find(cue => time >= cue.start && time < cue.end);
+  const composed = scene.visualPlan?.version === 2 ? scene.visualPlan : null;
   return <AbsoluteFill style={{
     background: `radial-gradient(ellipse at 80% 12%, ${colors.glow}, transparent 58%), ${colors.base}`,
     color: '#F8FAFE', fontFamily: 'Inter, "Noto Sans Devanagari", sans-serif', padding: '118px 92px',
@@ -44,11 +46,13 @@ function SceneCard({scene, index, total}: {scene: PreviewScene; index: number; t
     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 32}}>
       <strong>{brand.name}</strong><span style={{color: colors.accent}}>{index + 1} / {total}</span>
     </div>
-    <div style={{marginTop: 104, transform: `translateY(${y}px)`}}>
-      <div dir="auto" style={{fontSize: 78, fontWeight: 700, lineHeight: 1.28, minHeight: 208, overflowWrap: 'anywhere'}}>{scene.title}</div>
-      <div style={{height: 490}}>{scene.visualPlan
-        ? <SceneVisualStage plan={scene.visualPlan} accent={colors.accent} frame={frame} fps={fps}/>
-        : <Marks layout={scene.layout} accent={colors.accent} frame={frame}/>}</div>
+    <div style={{marginTop: composed ? 68 : 104, transform: `translateY(${y}px)`}}>
+      <div dir="auto" style={{fontSize: composed ? 66 : 78, fontWeight: 700, lineHeight: 1.28, minHeight: composed ? 174 : 208, overflowWrap: 'anywhere'}}>{scene.title}</div>
+      <div style={{height: composed ? 620 : 490, marginBottom: composed ? 24 : 0}}>
+        {composed ? <ComposedSceneStage action={composed.action} progress={(frame - scene.lead) / Math.max(1, scene.audioFrames - 1)}/>
+          : scene.visualPlan?.version === 1 ? <SceneVisualStage plan={scene.visualPlan} accent={colors.accent} frame={frame} fps={fps}/>
+          : <Marks layout={scene.layout} accent={colors.accent} frame={frame}/>}
+      </div>
       <div style={{display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 18}}>
         {scene.labels.map((label, i) => <div key={i} dir="auto" style={{
           fontSize: 34, lineHeight: 1.3, overflowWrap: 'anywhere', borderRadius: 20, padding: '19px 17px',

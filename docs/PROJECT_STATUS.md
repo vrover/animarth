@@ -10,11 +10,11 @@ Delivery/testing policy (owner instruction, 2 December 2026): group related feat
 
 | Area | Current status |
 | --- | --- |
-| Phase | Owner accepted the redesigned workspace. Structured visual plans now connect storyboard generation to animated preview |
+| Phase | Composed rice and solar scenes are ready for owner review before export |
 | Working software | Local Next.js app with saved briefs, Gemini storyboard planning, and durable Workflow execution |
 | Application features | F01–F04 and F07–F13 milestones accepted. F14–F17 in review |
 | UI | Saved Hindi and English briefs, autosave, conflict review, recent revision history and read-only storyboard progress/results |
-| Current work | Owner browser handoff for scene-specific symbols, arrangements, and motion in newly generated storyboards. [Browser checks](F15_F17_ANIMATED_PREVIEW.md) |
+| Current work | Owner browser handoff for composed rice and solar actions. General diagrams remain available for other scenes. [Browser checks](F15_F17_ANIMATED_PREVIEW.md) |
 | Next implementation slice | Hosted rendering proof, followed by approved MP4 export and download |
 | Deployment | No hosted application deployment verified |
 | Blocking implementation now | Local browser preview needs owner playback review. Hosted Workflow and rendering remain unverified |
@@ -58,7 +58,7 @@ Statuses: **Not started**, **In progress**, **Blocked**, **In review**, **Comple
 | F14 | Per-scene narration | In review | Durable audio, playback, and allowance checks. Owner feedback positive; playback details by language were not reported | [Evidence](F14_F16_NARRATION_REVIEW.md) |
 | F15 | Audio reuse/pronunciation | In review | Spoken override changes only the affected clip. Owner browser test pending | [Evidence](F15_F17_ANIMATED_PREVIEW.md) |
 | F16 | Captions/timing correction | In review | Saved text/timing corrections reuse audio. Owner browser test pending | [Evidence](F15_F17_ANIMATED_PREVIEW.md) |
-| F17 | Narrated preview | In review | Remotion portrait playback uses measured audio, captions, seeking, and the scene's structured visual plan. Fresh browser verification of visual fidelity pending | [Evidence](F15_F17_ANIMATED_PREVIEW.md) |
+| F17 | Narrated preview | In review | Preview supports six composed rice and solar actions and general diagrams. Owner browser check of the composed scenes remains pending | [Evidence](F15_F17_ANIMATED_PREVIEW.md) |
 | F18 | Approve/export | Not started | Explicit deduplicated render, validated final MP4/cover; no render on page load | — |
 | F19 | Download/export history | Not started | Retained versioned output, refreshed download links without rerender | — |
 | F20 | Recovery/cancellation safeguards | Not started | Safe retries and uncertain-outcome reconciliation; no active-export cancel UI | — |

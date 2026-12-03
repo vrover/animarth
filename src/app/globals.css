@@ -66,6 +66,8 @@
 .visual-plan-summary {margin-block: 8px; color: var(--muted);}
 .visual-plan-summary ul {margin: 4px 0; padding-left: 20px;}
 .visual-plan-fields {display: grid; gap: 12px; margin-top: 12px;}
+.visual-plan-still {width: min(100%, 420px); aspect-ratio: 896 / 620;}
+.visual-plan-summary p {margin: 0 0 4px;}
 .visual-element {display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); min-width: 0; border: 1px solid var(--border); border-radius: 8px;}
 @media (max-width: 600px) {
   .pipeline-steps {gap: 2px; padding: 4px;}

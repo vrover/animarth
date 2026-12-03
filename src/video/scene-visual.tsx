@@ -6,7 +6,7 @@ import {
   UserRound, UsersRound, Waves, Wheat, Wind, Zap, type LucideIcon,
 } from 'lucide-react';
 import {interpolate} from 'remotion';
-import type {SceneVisual, VisualMotion, VisualSymbol} from '../lib/scene-visual';
+import type {DiagramVisual, VisualMotion, VisualSymbol} from '../lib/scene-visual';
 
 const icons: Record<VisualSymbol, LucideIcon> = {
   sun: Sun, cloud: Cloud, rain: CloudRain, droplet: Droplet, water: Waves, wind: Wind, snow: Snowflake,
@@ -24,7 +24,7 @@ const stage = {width: 896, height: 490};
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 type Point = {x: number; y: number};
 
-function position(plan: SceneVisual, index: number): Point {
+function position(plan: DiagramVisual, index: number): Point {
   const count = plan.elements.length;
   if (plan.arrangement === 'focus') return {x: 448, y: 235};
   if (plan.arrangement === 'cycle') {
@@ -62,7 +62,7 @@ function Connector({from, to, gap, accent, frame}: {from: Point; to: Point; gap:
   </g>;
 }
 
-export function SceneVisualStage({plan, accent, frame, fps}: {plan: SceneVisual; accent: string; frame: number; fps: number}) {
+export function SceneVisualStage({plan, accent, frame, fps}: {plan: DiagramVisual; accent: string; frame: number; fps: number}) {
   const positions = plan.elements.map((_, index) => position(plan, index));
   const size = plan.arrangement === 'focus' ? 222 : plan.elements.length >= 4 ? 104 : 132;
   const connections = plan.arrangement === 'flow' ? positions.slice(1).map((to, i) => [positions[i], to] as const)

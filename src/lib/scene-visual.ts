@@ -31,15 +31,36 @@ export type VisualMotion = keyof typeof motions;
 export const motionIds = Object.keys(motions) as VisualMotion[];
 
 export type VisualElement = {symbol: VisualSymbol; motion: VisualMotion; label: string};
-export type SceneVisual = {version: 1; arrangement: VisualArrangement; elements: VisualElement[]};
+export type DiagramVisual = {version: 1; arrangement: VisualArrangement; elements: VisualElement[]};
+
+export const sceneActions = {
+  'rice-sow': {label: 'Plant seeds in a paddy', setting: 'Rice paddy', objects: 'Seeds, soil, water', action: 'Seeds fall into the soil and water spreads over the field.'},
+  'rice-germinate': {label: 'Show rice seeds sprouting', setting: 'Paddy soil cross-section', objects: 'Seeds, roots, shoots', action: 'Roots grow downward while green shoots emerge above the soil.'},
+  'rice-harvest': {label: 'Cut ripe rice stalks', setting: 'Golden rice field', objects: 'Stalks, cutter, bundles', action: 'The cutter passes across the field and cut stalks collect in bundles.'},
+  'solar-capture': {label: 'Show sunlight reaching panels', setting: 'Rooftop in daylight', objects: 'Sun, roof, solar panel', action: 'Rays travel from the sun and illuminate the solar cells.'},
+  'solar-charge': {label: 'Charge a battery from solar panels', setting: 'Rooftop solar system', objects: 'Panel, cable, battery', action: 'Energy moves along the cable from the panel and fills the battery.'},
+  'solar-power': {label: 'Power a house from stored energy', setting: 'Home at dusk', objects: 'Battery, cable, house', action: 'Stored energy flows toward the house and its windows light up.'},
+} as const;
+export type SceneAction = keyof typeof sceneActions;
+export const sceneActionIds = Object.keys(sceneActions) as SceneAction[];
+export type ComposedVisual = {version: 2; action: SceneAction};
+export type SceneVisual = DiagramVisual | ComposedVisual;
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid visual plan.');
   return value as Record<string, unknown>;
 }
 
-export function parseSceneVisual(value: unknown): SceneVisual {
+export function parseSceneVisual(value: unknown, requireAction = false): SceneVisual {
   const model = record(value);
+  if (model.action !== undefined && model.action !== 'diagram') {
+    const action = sceneActionIds.find(id => id === model.action);
+    if (!action || (model.version !== undefined && model.version !== 2) || model.elements !== undefined || model.arrangement !== undefined) {
+      throw new Error('Unsupported composed scene action.');
+    }
+    return {version: 2, action};
+  }
+  if (requireAction && model.action !== 'diagram') throw new Error('Choose a composed scene or a diagram.');
   const arrangement = arrangementIds.find(id => id === model.arrangement);
   if (!arrangement || (model.version !== undefined && model.version !== 1)) throw new Error('Unsupported visual arrangement or version.');
   const {min, max} = arrangements[arrangement];
