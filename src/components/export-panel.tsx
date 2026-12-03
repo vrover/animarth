@@ -5,7 +5,8 @@ import type {ExportItem, ExportList, ExportReview} from '../lib/video-export';
 import {Button} from './ui';
 
 const stateLabel = {queued: 'Queued', rendering: 'Rendering', ready: 'Ready', failed: 'Failed'};
-export function ExportPanel({projectId, visible, review, canPreview, onPreview}: {
+export function ExportPanel({projectId, visible, review, canPreview, onPreview,onExports,onPublish}: {
+  onExports:(items:ExportItem[])=>void; onPublish:()=>void;
   projectId: string; visible: boolean; review: ExportReview | null; canPreview: boolean; onPreview: () => void;
 }) {
   const [data, setData] = useState<ExportList>();
@@ -19,7 +20,7 @@ export function ExportPanel({projectId, visible, review, canPreview, onPreview}:
   const url = `/api/projects/${projectId}/exports`;
 
   useEffect(() => {
-    if (!visible) return;
+
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     async function read() {
@@ -28,9 +29,9 @@ export function ExportPanel({projectId, visible, review, canPreview, onPreview}:
         if (!res.ok) throw new Error();
         const list: ExportList = (await res.json()).data;
         if (controller.signal.aborted) return;
-        setData(list);
+        setData(list);onExports(list.items.filter(item=>item.state==='ready'));
         setLoadError('');
-        if (list.items.some(item => item.state === 'queued' || item.state === 'rendering')) timer = setTimeout(read, 3000);
+        if (visible && list.items.some(item => item.state === 'queued' || item.state === 'rendering')) timer = setTimeout(read, 3000);
       } catch {
         if (!controller.signal.aborted) {
           setLoadError('Could not refresh exports. Retrying…');
@@ -40,7 +41,7 @@ export function ExportPanel({projectId, visible, review, canPreview, onPreview}:
     }
     void read();
     return () => {controller.abort(); clearTimeout(timer);};
-  }, [visible, url, refresh]);
+  }, [visible, url, refresh,onExports]);
 
   async function send(input: ExportReview | {resume: string}) {
     if (active.current) return;
@@ -76,6 +77,7 @@ export function ExportPanel({projectId, visible, review, canPreview, onPreview}:
     {error && <p role="alert">{error}</p>}
     {loadError && <p role="status">{loadError}</p>}
     {data?.renderer && <p className="helper">You can close this page while the video renders.</p>}
+    {data?.items.some(item=>item.state==='ready') && <Button variant="secondary" onClick={onPublish}>Continue to Publish</Button>}
     <h3>Export history</h3>
     {data && !data.items.length && <p>No exports yet.</p>}
     <div className="export-history">{data?.items.map(item => <ExportRow key={item.id} item={item} url={url}

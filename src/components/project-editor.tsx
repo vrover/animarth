@@ -5,7 +5,8 @@ import {useRouter} from 'next/navigation';
 import {ArrowLeft, LockKeyhole, Plus, Save, Trash2} from 'lucide-react';
 import {Button, Badge, PageHeader} from './ui';
 import {validateBrief, type BriefInput, type ProjectView} from '../lib/projects';
-import {VisualLibrary} from './visual-library';
+import type {ExportItem} from '../lib/video-export';
+import {PublishPanel} from './publish-panel';
 import {StoryboardPlanner} from './storyboard-planner';
 import {ProjectStageNav, stageFromHash, type ProjectStage} from './project-stage-nav';
 
@@ -21,6 +22,7 @@ export function ProjectEditor({initial}: {initial?: ProjectView}) {
   const [busy, setBusy] = useState(false);
   const [storyboardDirty, setStoryboardDirty] = useState(false);
   const [stage, setStage] = useState<ProjectStage>('brief');
+  const [readyExports,setReadyExports]=useState<ExportItem[]>([]);
   const [canPreview, setCanPreview] = useState(false);
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
@@ -114,7 +116,7 @@ export function ProjectEditor({initial}: {initial?: ProjectView}) {
     <Link href="/projects" className="back-link"><ArrowLeft size={16}/> All projects</Link>
     {project && <header className="project-stage-heading"><h1 dir="auto">{project.title}</h1></header>}
     <div className="stage-nav">
-      <ProjectStageNav stage={stage} hasProject={Boolean(project)} canPreview={canPreview} onChange={openStage}/>
+      <ProjectStageNav stage={stage} hasProject={Boolean(project)} canPreview={canPreview} canPublish={readyExports.length>0} onChange={openStage}/>
     </div>
     <section id="stage-brief" className="project-stage" hidden={stage !== 'brief'} aria-label="Brief">
     <PageHeader title={project ? 'Brief' : 'Start with an idea'} description="Define what to explain and who it is for." action={<Button onClick={() => void save()} disabled={busy || conflict || storyboardDirty || (!!project && !dirty && !error)}><Save size={16}/>{busy ? 'Saving…' : project ? 'Save changes' : 'Save draft'}</Button>}/>
@@ -134,10 +136,10 @@ export function ProjectEditor({initial}: {initial?: ProjectView}) {
         {form.sources.map((source, index) => <section className="source-note" key={index} aria-label={`Source ${index + 1}`}><div className="section-heading"><h3>Source {index + 1}</h3><Button variant="ghost" aria-label={`Remove source ${index + 1}`} onClick={() => update({...form, sources: form.sources.filter((_, i) => i !== index)})}><Trash2 size={16}/></Button></div>{(['title', 'text', 'url'] as const).map(field => <label key={field}>{field === 'text' ? 'Notes' : field === 'url' ? 'HTTPS reference link (optional)' : 'Source title'}{field === 'text' ? <textarea rows={4} maxLength={5000} value={source.text} onChange={e => update({...form, sources: form.sources.map((s, i) => i === index ? {...s, text: e.target.value} : s)})}/> : <input value={source[field] ?? ''} maxLength={field === 'url' ? 2048 : 120} onChange={e => update({...form, sources: form.sources.map((s, i) => i === index ? {...s, [field]: e.target.value} : s)})}/>}</label>)}</section>)}
         <Button variant="secondary" disabled={form.sources.length >= 10} onClick={() => update({...form, sources: [...form.sources, {title: '', text: ''}]})}><Plus size={16}/>Add source notes</Button>
       </fieldset>
-      {project && <VisualLibrary projectId={project.id}/>}
     </section><aside className="editor-aside"><section className="panel"><Badge>Animated explainer</Badge><h2>A clear story, one step at a time.</h2><p>Portrait motion graphics with narration and captions.</p><dl><dt>Language</dt><dd>{form.brief.language === 'hi-IN' ? 'Hindi' : 'English'}</dd><dt>Target duration</dt><dd>{form.brief.targetSeconds} seconds</dd><dt>Format</dt><dd>9:16 · 1080 × 1920</dd></dl>{project ? <Button variant="secondary" onClick={() => openStage('storyboard')}>Go to storyboard</Button> : <p className="helper">Save your brief to generate a storyboard.</p>}</section>{project && <section className="panel"><Button variant="secondary" onClick={() => void toggleHistory()} aria-expanded={showHistory}>Revision history</Button>{showHistory && <><p className="helper">Latest 50 saved revisions. Every saved change is retained.</p>{historyError ? <p role="alert">{historyError}</p> : history ? <ol className="revision-list">{history.map(r => <li key={r.id}><strong>v{r.number} · {r.title}</strong><time dateTime={r.createdAt}>{new Date(r.createdAt).toLocaleString()}</time></li>)}</ol> : <p role="status">Loading history…</p>}</>}</section>}</aside></div>
     </section>
     {project && <StoryboardPlanner project={project} stage={stage} canGenerate={!dirty && !busy && !conflict && !error}
-      onDirtyChange={setStoryboardDirty} onPreviewAvailability={setCanPreview} onStageChange={openStage}/>}
+      onExports={setReadyExports} onDirtyChange={setStoryboardDirty} onPreviewAvailability={setCanPreview} onStageChange={openStage}/>}
+    {project && stage==='publish' && <PublishPanel projectId={project.id} title={project.title} exports={readyExports}/>}
   </>;
 }

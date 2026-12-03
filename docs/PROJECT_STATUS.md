@@ -14,8 +14,8 @@ Delivery/testing policy (owner instruction, 2 December 2026): group related feat
 | Working software | Local Next.js app with saved briefs, Gemini storyboard planning, and durable Workflow execution |
 | Application features | F01–F04 and F07–F13 milestones accepted. F14–F17 in review |
 | UI | Saved Hindi and English briefs, autosave, conflict review, recent revision history and read-only storyboard progress/results |
-| Current work | Text-only illustration generation, optional public-domain photos and editable uploaded shots reach preview and MP4. Owner acceptance pending. |
-| Next implementation slice | Review the existing Kailasa project with generated artwork and zero uploads, then compare the hosted MP4. |
+| Current work | Basic motion graphics restored for preview and new exports. YouTube channel connection, explicit upload approval and verified publication implemented. |
+| Next implementation slice | Authorize the owner’s YouTube channel and verify a private upload. Instagram account connection and Reels publication remain next. |
 | Deployment | [Animarth on Vercel](https://animarth.vercel.app) uses Hobby, with Functions and the Sandbox renderer in Mumbai (`bom1`). Production uses the existing Atlas database and private R2 bucket |
 | Hosted acceptance | Production and localhost Google callbacks verified. Owner confirmed hosted MP4 export works. Specific closed-tab and export-history scenarios remain unreported |
 | Repository | GitHub `main` contains the deployed application and is linked to the Vercel project |
@@ -65,8 +65,8 @@ Statuses: **Not started**, **In progress**, **Blocked**, **In review**, **Comple
 | F21 | Personal usage | Not started | Real usage by unit, unknown/error states, no pricing/allowance product feature | — |
 | F22 | Finish/clear media | Not started | Explicit saved-copy/publication checks, consumer protection, resumable deletion | — |
 | F23 | Regenerate cleared project | Not started | Explicit new generation epoch; no claim of restoring deleted assets | — |
-| F24 | Social connections | Not started | Secure OAuth, reconnect/disconnect states, active-publication protection | — |
-| F25 | YouTube publication | Not started | Explicit metadata/audience review, resumable upload and verified link | — |
+| F24 | Social connections | Partial | YouTube OAuth, verified channel identity, encrypted refresh token and active-upload guard implemented. Instagram pending. | Owner consent pending |
+| F25 | YouTube publication | In review | Owner approves export, channel, visibility, audience and disclosure. Worker resumes the remote upload and verifies processing, channel and visibility. | Simulated recovery passed; live private upload pending |
 | F26 | Instagram publication | Not started | Container processing, explicit publish and verified link | — |
 | F27 | Both destinations/recovery | Not started | Independent results, failed-destination retry, ambiguous-outcome reconciliation | — |
 | F28 | V1 acceptance/operations | Not started | End-to-end language/access/media/recovery checks and operating instructions | — |
@@ -175,3 +175,18 @@ An approved, narrated storyboard now offers **Generate illustrated preview** for
 Art is attached to the reviewed version separately from narration. A project-scoped lease guards concurrent requests, and each completed scene is saved. Keep Preview open for the sequence; reopening it resumes from the remaining scenes. Export snapshots the same drawing data and images shown in playback.
 
 Automated evidence includes 28 passing tests, a mocked zero-upload upgrade and reuse check, production compilation and a playable local MP4 fixture from the export worker. This evidence covers the pipeline; the actual Kailasa artwork, subject accuracy and hosted visual match await owner review. Owner test on the existing project: Preview → Generate illustrated preview → play → export and compare.
+
+### Basic animation and YouTube publication
+
+The owner deferred visual-quality work. The visible workflow now uses the storyboard’s basic motion plan for preview and new MP4s, even when an older project has saved artwork or image shots. Existing exports remain available by export ID. No illustration request runs when opening Preview.
+
+The Publish tab unlocks after a completed MP4. Each upload has its own approval bound to the exact export, YouTube channel, metadata, audience and visibility. Refresh tokens and resumable upload session URLs are encrypted. The worker checks remote processing and visibility before marking the upload published. Removing a channel from Settings clears its local publishing credential; Google account grants are managed separately. Live publication requires owner approval in the app.
+
+**Owner setup and browser acceptance**
+
+1. Enable YouTube Data API v3 in the Animarth Google Cloud project. Add https://animarth.vercel.app/api/connections/youtube/callback to the existing web client’s authorized redirect URIs. For localhost testing also add http://localhost:3000/api/connections/youtube/callback. Use the existing Google test account with a YouTube channel. The requested publishing scopes are youtube.upload and youtube.readonly.
+2. Connect the channel in Settings. Confirm the channel name. Open an existing illustrated project, load the basic preview and approve a fresh MP4 export.
+3. Open Publish, select and review that exact export, choose private, review the title/attribution, audience and disclosure, and approve. Compare the verified YouTube link and visibility with YouTube Studio.
+4. Returning to Publish should show the same video for that export. A queued approval can be cancelled before the worker starts sending media.
+
+Automated evidence: 30 tests, production build, and simulated upload recovery after a lost acknowledgement. Live channel consent, media processing and verified private playback await owner testing. Instagram connection and Reels publication remain pending.

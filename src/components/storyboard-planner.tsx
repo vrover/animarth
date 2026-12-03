@@ -8,7 +8,8 @@ import {Button} from './ui';
 import {ScenePreview, StoryboardEditor} from './storyboard-editor';
 import {ScenePicker} from './scene-picker';
 
-export function StoryboardPlanner({project, stage, canGenerate, onDirtyChange, onPreviewAvailability, onStageChange}: {
+export function StoryboardPlanner({project, stage, canGenerate, onExports, onDirtyChange, onPreviewAvailability, onStageChange}: {
+  onExports:(items:import('../lib/video-export').ExportItem[])=>void;
   project: ProjectView; stage: ProjectStage; canGenerate: boolean; onDirtyChange: (dirty: boolean) => void;
   onPreviewAvailability: (available: boolean) => void; onStageChange: (stage: ProjectStage) => void;
 }) {
@@ -100,7 +101,7 @@ export function StoryboardPlanner({project, stage, canGenerate, onDirtyChange, o
       <OriginalScenes key={job.id} scenes={job.storyboard.scenes}/>
     </details>;
   return <StoryboardEditor key={project.currentRevisionId} project={project} stage={stage} canEdit={canGenerate}
-    generated={job} heading={heading} original={original} onDirtyChange={onDirtyChange}
+    onExports={onExports} generated={job} heading={heading} original={original} onDirtyChange={onDirtyChange}
     onPreviewAvailability={onPreviewAvailability} onStageChange={onStageChange}/>;
 }
 
