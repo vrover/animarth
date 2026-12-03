@@ -24,7 +24,7 @@ export type PreviewScene = Pick<EditableScene, 'id' | 'title' | 'layout' | 'labe
 };
 export type PreviewTimeline = {scenes: PreviewScene[]; durationInFrames: number};
 
-export function buildPreviewTimeline(storyboard: EditableScene[], media: SceneMedia[]): PreviewTimeline {
+export function buildPreviewTimeline(storyboard: Pick<EditableScene, 'id' | 'title' | 'layout' | 'labels' | 'visualPlan'>[], media: SceneMedia[]): PreviewTimeline {
   let from = 0;
   const scenes = storyboard.map(scene => {
     const audio = media.find(item => item.id === scene.id);

@@ -79,9 +79,12 @@ export function createR2Storage(env = process.env) {
       }
       return {bucket, objectKey: target.Key, byteLength: body.byteLength, contentType, sha256};
     },
-    async signRead(ref: MediaObject, expiresIn = 300) {
+    async signRead(ref: MediaObject, expiresIn = 300, filename?: string) {
       if (!Number.isInteger(expiresIn) || expiresIn < 1 || expiresIn > 900) throw new Error('Invalid media link lifetime.');
-      return getSignedUrl(client, new GetObjectCommand(object(ref)), {expiresIn});
+      if (filename && !/^[a-zA-Z0-9.-]{1,96}$/.test(filename)) throw new Error('Invalid download filename.');
+      return getSignedUrl(client, new GetObjectCommand({
+        ...object(ref), ...(filename ? {ResponseContentDisposition: `attachment; filename="${filename}"`} : {}),
+      }), {expiresIn});
     },
     async remove(ref: MediaObject) {
       const target = object(ref);

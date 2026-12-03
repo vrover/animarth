@@ -10,14 +10,14 @@ Delivery/testing policy (owner instruction, 2 December 2026): group related feat
 
 | Area | Current status |
 | --- | --- |
-| Phase | Composed rice and solar scenes are ready for owner review before export |
+| Phase | Owner accepted composed-scene preview. Local MP4 export and download are ready for browser review |
 | Working software | Local Next.js app with saved briefs, Gemini storyboard planning, and durable Workflow execution |
 | Application features | F01–F04 and F07–F13 milestones accepted. F14–F17 in review |
 | UI | Saved Hindi and English briefs, autosave, conflict review, recent revision history and read-only storyboard progress/results |
-| Current work | Owner browser handoff for composed rice and solar actions. General diagrams remain available for other scenes. [Browser checks](F15_F17_ANIMATED_PREVIEW.md) |
-| Next implementation slice | Hosted rendering proof, followed by approved MP4 export and download |
+| Current work | Local MP4 rendering, cover image, private downloads and export history. [Browser checks](F18_F19_LOCAL_EXPORT.md) |
+| Next implementation slice | Hosted Workflow and Sandbox proof, then export recovery and personal usage |
 | Deployment | No hosted application deployment verified |
-| Blocking implementation now | Local browser preview needs owner playback review. Hosted Workflow and rendering remain unverified |
+| Blocking implementation now | Local export ready for browser review. This checkout is not linked to a Vercel project for hosted compute |
 | Repository | The prototype baseline was pushed. Workspace code, milestone documentation and storage are tracked in separate local commits |
 
 Generation comes first. Both Instagram and YouTube integrations remain required for full V1; completing generation alone is not the V1 finish line.
@@ -59,8 +59,8 @@ Statuses: **Not started**, **In progress**, **Blocked**, **In review**, **Comple
 | F15 | Audio reuse/pronunciation | In review | Spoken override changes only the affected clip. Owner browser test pending | [Evidence](F15_F17_ANIMATED_PREVIEW.md) |
 | F16 | Captions/timing correction | In review | Saved text/timing corrections reuse audio. Owner browser test pending | [Evidence](F15_F17_ANIMATED_PREVIEW.md) |
 | F17 | Narrated preview | In review | Preview supports six composed rice and solar actions and general diagrams. Owner browser check of the composed scenes remains pending | [Evidence](F15_F17_ANIMATED_PREVIEW.md) |
-| F18 | Approve/export | Not started | Explicit deduplicated render, validated final MP4/cover; no render on page load | — |
-| F19 | Download/export history | Not started | Retained versioned output, refreshed download links without rerender | — |
+| F18 | Approve/export | In review | Explicit local render from the reviewed storyboard and captions. MP4 and automatic cover validated. Hosted worker and cover selection remain pending | [Evidence](F18_F19_LOCAL_EXPORT.md) |
+| F19 | Download/export history | In review | Retained local export history with fresh, owner-scoped private R2 download links. Owner browser verification pending | [Evidence](F18_F19_LOCAL_EXPORT.md) |
 | F20 | Recovery/cancellation safeguards | Not started | Safe retries and uncertain-outcome reconciliation; no active-export cancel UI | — |
 | F21 | Personal usage | Not started | Real usage by unit, unknown/error states, no pricing/allowance product feature | — |
 | F22 | Finish/clear media | Not started | Explicit saved-copy/publication checks, consumer protection, resumable deletion | — |

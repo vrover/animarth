@@ -117,11 +117,11 @@ export async function hasOlderNarration(c: DatabaseConnection, ownerId: string, 
   return Boolean(await jobs(c).findOne({ownerId, projectId, state: 'ready',
     ...(versionId ? {versionId: {$ne: versionId}} : {})}, {projection: {_id: 1}}));
 }
-export async function narrationStatus(c: DatabaseConnection, job: NarrationJob): Promise<NarrationStatus> {
+export async function narrationStatus(c: DatabaseConnection, job: NarrationJob, session?: ClientSession): Promise<NarrationStatus> {
   const readyIds = job.scenes.flatMap(scene => scene.clipId ? [scene.clipId] : []);
-  const ready = await clips(c).find({...scopeOf(job), status: 'ready', _id: {$in: readyIds}}).toArray();
+  const ready = await clips(c).find({...scopeOf(job), status: 'ready', _id: {$in: readyIds}}, {session}).toArray();
   const ids = job.scenes.flatMap(scene => scene.clipId ? [captionId(scene.id, scene.clipId)] : []);
-  const overrides = await corrections(c).find({...scopeOf(job), _id: {$in: ids}}).toArray();
+  const overrides = await corrections(c).find({...scopeOf(job), _id: {$in: ids}}, {session}).toArray();
   const scenes = job.scenes.flatMap(scene => {
     const clip = ready.find(asset => asset._id === scene.clipId);
     if (!clip?.captions || clip.spokenSeconds === undefined) return [];
@@ -130,6 +130,27 @@ export async function narrationStatus(c: DatabaseConnection, job: NarrationJob):
   });
   return {id: job._id, state: job.state, voice: job.voice.label, scenes, totalScenes: job.scenes.length,
     ...(job.message ? {message: job.message, retryable: job.retryable} : {})};
+}
+
+export async function approvedExportInput(c: DatabaseConnection, ownerId: string, projectId: string, versionId: string, jobId: string, session: ClientSession) {
+  const {project, storyboard} = await approvedInput(c, ownerId, projectId, versionId, session);
+  const scope = {ownerId, projectId, mediaEpoch: project.mediaEpoch};
+  const job = await jobs(c).findOne({...scope, _id: jobId, versionId, state: 'ready', hash: storyboard.hash}, {session});
+  if (!job) throw new ProjectError('EXPORT_NOT_READY', 'Generate narration for the approved storyboard before exporting.', 409);
+  const status = await narrationStatus(c, job, session);
+  const assets = await clips(c).find({
+    ...scope, status: 'ready', _id: {$in: job.scenes.flatMap(scene => scene.clipId ? [scene.clipId] : [])},
+  }, {session, projection: {audioId: 1}}).toArray();
+  const audio = storyboard.content.scenes.map(scene => {
+    const clipId = job.scenes.find(item => item.id === scene.id)?.clipId;
+    const asset = assets.find(item => item._id === clipId);
+    const timing = status.scenes.find(item => item.id === scene.id);
+    if (!asset || !timing?.captions.length) {
+      throw new ProjectError('EXPORT_NOT_READY', 'Each scene needs audio and valid caption timing before export.', 409);
+    }
+    return {sceneId: scene.id, assetId: asset.audioId, captions: timing.captions};
+  });
+  return {project, storyboard, status, audio};
 }
 
 export async function saveCaptionCorrection(c: DatabaseConnection, ownerId: string, projectId: string, input: {

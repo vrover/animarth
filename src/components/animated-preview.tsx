@@ -5,6 +5,7 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import {buildPreviewTimeline, previewFps, previewWidth, previewHeight} from '../lib/preview';
 import type {NarrationStatus} from '../lib/narration';
 import type {StoryboardRevision} from '../lib/storyboard';
+import {maxExportFrames, reviewFor, type ExportReview} from '../lib/video-export';
 import {StoryboardPreviewComposition} from '../video/storyboard-preview';
 import {Button} from './ui';
 
@@ -35,9 +36,10 @@ function measure(src: string, signal: AbortSignal) {
   });
 }
 
-export function AnimatedPreview({version, job, baseUrl, visible, stale, seekRequest}: {
+export function AnimatedPreview({version, job, baseUrl, visible, stale, seekRequest, onReview}: {
   version: StoryboardRevision; job: NarrationStatus; baseUrl: string; visible: boolean; stale: boolean;
   seekRequest: {sceneId: string} | null;
+  onReview: (review: ExportReview) => void;
 }) {
   const player = useRef<PlayerRef>(null);
   const [open, setOpen] = useState(false);
@@ -81,11 +83,15 @@ export function AnimatedPreview({version, job, baseUrl, visible, stale, seekRequ
     {(loadError || (lengths && !timeline)) && <p role="alert">Could not prepare the preview from the stored audio. <Button variant="ghost" onClick={() => setRetry(value => value + 1)}>Retry preview</Button></p>}
     {timeline && inputProps && <>
       <p className="helper">{(timeline.durationInFrames / previewFps).toFixed(1)} seconds · 9:16 portrait</p>
-      {timeline.durationInFrames > 60 * previewFps && <p role="status">This preview exceeds the 60-second export limit. Shorten the narration before export.</p>}
+      {timeline.durationInFrames > maxExportFrames && <p role="status">This preview exceeds the 60-second export limit. Shorten the narration before export.</p>}
       {missingCaptions && <p role="status">Some scenes have audio without verified caption timing.</p>}
       <div className="preview-player"><Player ref={player} component={StoryboardPreviewComposition} inputProps={inputProps}
         durationInFrames={timeline.durationInFrames} compositionWidth={previewWidth} compositionHeight={previewHeight} fps={previewFps}
         controls style={{width: '100%', aspectRatio: '9 / 16'}}/></div>
+      <div className="export-files">
+        <Button variant="secondary" disabled={stale || missingCaptions || timeline.durationInFrames > maxExportFrames}
+          onClick={() => onReview(reviewFor(version, job))}>Continue to Export</Button>
+      </div>
     </>}
   </section>;
 }

@@ -33,6 +33,7 @@
     "@remotion/renderer": "4.0.548",
     "better-auth": "1.7.29",
     "lucide-react": "1.85.0",
+    "mediabunny": "1.66.0",
     "mongodb": "7.9.1",
     "next": "16.4.6",
     "react": "19.3.1",

@@ -3,16 +3,19 @@
 import {useEffect, useRef, useState} from 'react';
 import {validateCaptionTrack, type CaptionCue, type NarratedScene, type NarrationStatus} from '../lib/narration';
 import type {StoryboardRevision} from '../lib/storyboard';
+import type {ExportReview} from '../lib/video-export';
 import {Button} from './ui';
 import {AnimatedPreview} from './animated-preview';
 import {ScenePicker} from './scene-picker';
 
-export function NarrationReview({projectId, version, visible, canGenerate, olderNarration}: {
+export function NarrationReview({projectId, version, visible, canGenerate, olderNarration, onReview, onCaptionChange}: {
   projectId: string;
   version: StoryboardRevision;
   visible: boolean;
   canGenerate: boolean;
   olderNarration: boolean;
+  onReview: (review: ExportReview) => void;
+  onCaptionChange: () => void;
 }) {
   const [job, setJob] = useState<NarrationStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -95,7 +98,8 @@ export function NarrationReview({projectId, version, visible, canGenerate, older
       <p role="alert">Some scene audio is unavailable. Reload the project to check the stored narration.</p>}
     {olderNarration && !loading && job?.state !== 'ready' && <p role="status">The previous preview is outdated. Generate narration for this version to refresh it.</p>}
     {job?.state === 'ready' && job.scenes.length === job.totalScenes &&
-      <AnimatedPreview key={job.id} version={version} job={job} baseUrl={url} visible={visible} stale={!canGenerate} seekRequest={seekRequest}/>}
+      <AnimatedPreview key={job.id} version={version} job={job} baseUrl={url} visible={visible} stale={!canGenerate}
+        seekRequest={seekRequest} onReview={onReview}/>}
     {job && selectedSceneId && <>
       <p className="helper">Voice · {job.voice}</p>
       <ScenePicker id="narration-scenes" scenes={job.scenes.map(scene => ({
@@ -108,8 +112,11 @@ export function NarrationReview({projectId, version, visible, canGenerate, older
             src={`${url}/audio?version=${version.id}&job=${job.id}&scene=${scene.id}`}
             captionUrl={`${url}/captions`} versionId={version.id} jobId={job.id} disabled={!canGenerate}
             onReload={() => setRefresh(value => value + 1)}
-            onSave={update => setJob(current => current?.id === job.id ? {...current, scenes: current.scenes.map(entry =>
-              entry.id === scene.id ? {...entry, ...update} : entry)} : current)}/>
+            onSave={update => {
+              onCaptionChange();
+              setJob(current => current?.id === job.id ? {...current, scenes: current.scenes.map(entry =>
+                entry.id === scene.id ? {...entry, ...update} : entry)} : current);
+            }}/>
         </div>)}
       </div>
     </>}

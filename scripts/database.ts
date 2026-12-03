@@ -6,13 +6,14 @@ import {planningMigration} from '../src/server/db/planning-schema';
 import {storyboardMigration} from '../src/server/db/storyboard-schema';
 import {narrationMigration} from '../src/server/db/narration-schema';
 import {captionMigration} from '../src/server/db/caption-schema';
+import {exportMigration} from '../src/server/db/export-schema';
 
 const mode = process.argv[2];
 if (!['plan', 'migrate', 'check'].includes(mode)) throw new Error('Usage: database.ts plan|migrate|check');
 let connection: Awaited<ReturnType<typeof connectDatabase>> | undefined;
 try {
   connection = await connectDatabase(readDatabaseConfig());
-  for (const migration of [foundationMigration, projectMigration, planningMigration, storyboardMigration, narrationMigration, captionMigration]) {
+  for (const migration of [foundationMigration, projectMigration, planningMigration, storyboardMigration, narrationMigration, captionMigration, exportMigration]) {
     const report = mode === 'migrate' ? await applyFoundation(connection.db, migration) : await inspectSchema(connection.db, migration);
     console.log(JSON.stringify({mode, ...report}, null, 2));
     if (report.issues.length || (mode === 'check' && (!report.recorded || report.changes.length))) {process.exitCode = 1; break;}

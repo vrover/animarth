@@ -31,7 +31,7 @@ function Marks({layout, accent, frame}: {layout: PreviewScene['layout']; accent:
   </svg>;
 }
 
-function SceneCard({scene, index, total}: {scene: PreviewScene; index: number; total: number}) {
+function SceneCard({scene, index, total, showCaptions}: {scene: PreviewScene; index: number; total: number; showCaptions: boolean}) {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const colors = palette[scene.layout];
@@ -61,7 +61,7 @@ function SceneCard({scene, index, total}: {scene: PreviewScene; index: number; t
         }}>{label}</div>)}
       </div>
     </div>
-    {caption && <div dir="auto" style={{
+    {showCaptions && caption && <div dir="auto" style={{
       position: 'absolute', bottom: 255, left: 104, right: 104, textAlign: 'center',
       background: '#080C18F0', borderRadius: 24, padding: '24px 30px', fontSize: 49, fontWeight: 600, lineHeight: 1.35,
       overflowWrap: 'anywhere',
@@ -75,10 +75,10 @@ function SceneCard({scene, index, total}: {scene: PreviewScene; index: number; t
   </AbsoluteFill>;
 }
 
-export function StoryboardPreviewComposition({scenes}: {scenes: PreviewScene[]}) {
+export function StoryboardPreviewComposition({scenes, showCaptions = true}: {scenes: PreviewScene[]; showCaptions?: boolean}) {
   return <AbsoluteFill>
     {scenes.map((scene, index) => <Sequence key={scene.id} name={scene.title} from={scene.from} durationInFrames={scene.durationInFrames}>
-      <SceneCard scene={scene} index={index} total={scenes.length}/>
+      <SceneCard scene={scene} index={index} total={scenes.length} showCaptions={showCaptions}/>
     </Sequence>)}
   </AbsoluteFill>;
 }

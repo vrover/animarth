@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
 import {validateBrief} from '../src/lib/projects';
 import {buildSceneCaptions} from '../src/lib/narration';
 import {connectDatabase, readDatabaseConfig} from '../src/server/db/connection';
@@ -8,11 +9,15 @@ import {buildPreviewTimeline} from '../src/lib/preview';
 import {saveProject} from '../src/server/projects';
 import {createR2Storage} from '../src/server/storage/r2';
 import {editStoryboard, type Edit} from '../src/server/storyboard-store';
+import {acceptExport, dispatchExport, executeExport, listExports, signExportDownload} from '../src/server/export-jobs';
+import {reviewFor} from '../src/lib/video-export';
 
 const connection = await connectDatabase(readDatabaseConfig());
 const owner = randomUUID();
 const realFetch = globalThis.fetch;
-const fixtureBytes = Buffer.from('R2 content fixture');
+const audioFixture = process.argv.find(argument => argument.startsWith('--export-fixture='))?.slice('--export-fixture='.length);
+const fixtureBytes = audioFixture ? await readFile(audioFixture) : Buffer.from('R2 content fixture');
+let exported: {id: string; projectId: string; mediaEpoch: number} | undefined;
 let calls = 0;
 let remaining = 10_000;
 let uncertain = false;
@@ -102,6 +107,44 @@ try {
   assert.equal(timeline.scenes[1].from, timeline.scenes[0].durationInFrames);
   assert.equal(timeline.durationInFrames, timeline.scenes.reduce((total, entry) => total + entry.durationInFrames, 0));
 
+  if (audioFixture) {
+    stage = 'reviewed video export and private downloads';
+    await assert.rejects(acceptExport(connection, owner, project.id, reviewFor(version, ready), randomUUID()), /captions changed/i);
+    const current = await read(version);
+    assert.ok(current);
+    const review = reviewFor(version, current);
+    const requestKey = randomUUID();
+    const job = await acceptExport(connection, owner, project.id, review, requestKey);
+    exported = {id: job._id, projectId: project.id, mediaEpoch: job.mediaEpoch};
+    assert.equal((await acceptExport(connection, owner, project.id, review, requestKey))._id, job._id);
+    const mockedProvider = globalThis.fetch;
+    globalThis.fetch = realFetch;
+    try {
+      if (process.argv.includes('--via-workflow')) {
+        const {start} = await import('workflow/api');
+        let completion: Promise<unknown> | undefined;
+        await dispatchExport(connection, job, async () => {
+          const run = await start({workflowId: 'workflow//./src/workflows/export-video//exportVideo'}, [job._id]);
+          completion = run.returnValue;
+        });
+        assert.ok(completion);
+        await completion;
+      } else await executeExport(connection, job._id);
+    } finally {globalThis.fetch = mockedProvider;}
+    assert.equal((await listExports(connection, owner, project.id)).items[0]?.state, 'ready');
+    assert.equal((await acceptExport(connection, owner, project.id, review, randomUUID()))._id, job._id);
+    await assert.rejects(signExportDownload(connection, randomUUID(), project.id, job._id, 'video'));
+    for (const file of ['video', 'cover'] as const) {
+      const download = await signExportDownload(connection, owner, project.id, job._id, file);
+      const asset = await realFetch(download, {headers: {Range: 'bytes=0-15'}, signal: AbortSignal.timeout(10_000)});
+      assert.equal(asset.status, 206);
+      assert.match(asset.headers.get('content-disposition') ?? '', /attachment/);
+      const bytes = Buffer.from(await asset.arrayBuffer());
+      if (file === 'video') assert.equal(bytes.toString('ascii', 4, 8), 'ftyp');
+      else assert.equal(bytes.toString('hex', 0, 8), '89504e470d0a1a0a');
+    }
+  }
+
   stage = 'reuse after visual edits';
   const visual = await edit({kind: 'save', versionId: version.id, content: {...version.content, scenes: version.content.scenes.map((s, i) =>
     i === 0 ? {...s, title: 'जल चक्र'} : s)}});
@@ -141,6 +184,11 @@ try {
   globalThis.fetch = realFetch;
   const storage = createR2Storage();
   try {
+    if (exported) {
+      for (const kind of ['video', 'cover'] as const) {
+        await storage.remove({ownerId: owner, projectId: exported.projectId, mediaEpoch: exported.mediaEpoch, assetId: exported.id, kind});
+      }
+    }
     const assets = await connection.db.collection<{projectId: string; mediaEpoch: number; audioId: string; alignmentId: string}>('narrationClips')
       .find({ownerId: owner}).toArray();
     for (const asset of assets) {
@@ -149,7 +197,8 @@ try {
       await storage.remove({...scope, assetId: asset.alignmentId, kind: 'alignment'});
     }
     await connection.db.collection<{_id: string}>('narrationSlots').deleteOne({_id: owner});
-    for (const name of ['captionCorrections', 'narrationClips', 'narrationJobs', 'storyboardApprovals', 'storyboardHeads', 'storyboardRevisions', 'planningJobs', 'commands', 'revisions', 'projects']) {
+    await connection.db.collection<{_id: string}>('videoExportSlots').deleteOne({_id: owner});
+    for (const name of ['videoExports', 'captionCorrections', 'narrationClips', 'narrationJobs', 'storyboardApprovals', 'storyboardHeads', 'storyboardRevisions', 'planningJobs', 'commands', 'revisions', 'projects']) {
       await connection.db.collection(name).deleteMany({ownerId: owner});
     }
   } finally {storage.close(); await connection.client.close();}

@@ -5,6 +5,8 @@ import type {ProjectView} from '../lib/projects';
 import {layouts, type EditableScene, type EditableStoryboard, type PlanStatus, type Scene, type SceneTarget, type StoryboardRevision} from '../lib/storyboard';
 import {Badge, Button} from './ui';
 import {NarrationReview} from './narration-review';
+import {ExportPanel} from './export-panel';
+import type {ExportReview} from '../lib/video-export';
 import type {ProjectStage} from './project-stage-nav';
 import {ScenePicker} from './scene-picker';
 import {SceneVisualEditor, VisualPlanSummary} from './scene-visual-editor';
@@ -36,6 +38,7 @@ export function StoryboardEditor({project, stage, canEdit, generated, heading, o
   onStageChange: (stage: ProjectStage) => void;
 }) {
   const [saved, setSaved] = useState<StoryboardRevision | null>(null);
+  const [exportReview, setExportReview] = useState<ExportReview | null>(null);
   const [olderNarration, setOlderNarration] = useState(false);
   const [draft, setDraft] = useState<EditableStoryboard | null>(null);
   const [proposal, setProposal] = useState<PlanStatus | null>(null);
@@ -263,13 +266,17 @@ export function StoryboardEditor({project, stage, canEdit, generated, heading, o
       <h2 id="project-preview-title">Preview</h2>
       {loading && <p role="status">Checking preview availability…</p>}
       {saved?.approved && working ? <NarrationReview key={saved.id} projectId={project.id} version={saved}
-        visible={stage === 'preview'} canGenerate={!dirty && !busy && canEdit} olderNarration={olderNarration}/>
+        visible={stage === 'preview'} canGenerate={!dirty && !busy && canEdit} olderNarration={olderNarration}
+        onReview={review => {setExportReview(review); onStageChange('export');}}
+        onCaptionChange={() => setExportReview(null)}/>
         : !loading && <><p>{error ? 'Reload the saved storyboard to check preview availability.'
           : olderNarration ? 'The previous preview is outdated. Approve the current storyboard to prepare a new one.'
           : saved ? 'Approve the saved storyboard, then generate narration to unlock playback.'
           : 'Generate a storyboard, open the editor, and approve a saved version to start preparing the preview.'}</p>
           <Button variant="secondary" onClick={() => onStageChange('storyboard')}>Go to storyboard</Button></>}
     </section>
+    <ExportPanel projectId={project.id} visible={stage === 'export'} canPreview={approved} onPreview={() => onStageChange('preview')}
+      review={approved && !dirty && canEdit && saved.id === exportReview?.versionId ? exportReview : null}/>
   </>;
 }
 
