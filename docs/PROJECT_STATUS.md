@@ -14,8 +14,8 @@ Delivery/testing policy (owner instruction, 2 December 2026): group related feat
 | Working software | Local Next.js app with saved briefs, Gemini storyboard planning, and durable Workflow execution |
 | Application features | F01–F04 and F07–F13 milestones accepted. F14–F17 in review |
 | UI | Saved Hindi and English briefs, autosave, conflict review, recent revision history and read-only storyboard progress/results |
-| Current work | Owner-only hosted MP4 rendering and private downloads. [Browser checks](F18_F19_LOCAL_EXPORT.md) |
-| Next implementation slice | Validate the hosted flow through Export, then continue export recovery and usage |
+| Current work | Marigold visual-quality reference cut in local review. Hosted export remains available. |
+| Next implementation slice | Review reference cut on a phone, then connect approved shot planning and asset selection to preview/export. |
 | Deployment | [Animarth on Vercel](https://animarth.vercel.app) uses Hobby, with Functions and the Sandbox renderer in Mumbai (`bom1`). Production uses the existing Atlas database and private R2 bucket |
 | Hosted acceptance | Production and localhost Google callbacks verified. Owner confirmed hosted MP4 export works. Specific closed-tab and export-history scenarios remain unreported |
 | Repository | GitHub `main` contains the deployed application and is linked to the Vercel project |
@@ -153,3 +153,9 @@ For each implementation verification, record date, feature ID, command/scenario,
 | 2 December 2026 | Created current-status tracker from existing project evidence | Recorded accepted prototype/design groundwork, all 28 pending features, open checks and delivery gates; no application implementation started |
 
 Keep newest entries first. When a decision is resolved, record its outcome/date here and update the relevant authoritative design contract. Keep detailed acceptance scope in the backlog and design docs rather than duplicating it in the log.
+
+### Editorial reference cut (3 December 2026)
+
+The local reference uses two generated editorial photographs, slow camera moves, Hindi captions and three previously generated voice clips. The sample director in `scripts/render-reference.ts` selects the imagery and anchors each metric to the stored character alignment. The composition in `src/video/reference-index.tsx` takes timed shots and audio tracks as data. Production Gemini planning, asset acquisition and project preview integration are subsequent milestones.
+
+Local inputs under `artifacts/reference/media/` are `field.png`, `market.png` and three numbered MP3/alignment JSON pairs (0–2). The script renders the reference and cover under `artifacts/reference/`. Inputs and outputs stay outside Git. Owner review is pending for image treatment, pacing, speech synchronization and readability on a phone.
