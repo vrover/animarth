@@ -58,7 +58,7 @@ Statuses: **Not started**, **In progress**, **Blocked**, **In review**, **Comple
 | F14 | Per-scene narration | In review | Durable audio, playback, and allowance checks. Owner feedback positive; playback details by language were not reported | [Evidence](F14_F16_NARRATION_REVIEW.md) |
 | F15 | Audio reuse/pronunciation | In review | Spoken override changes only the affected clip. Owner browser test pending | [Evidence](F15_F17_ANIMATED_PREVIEW.md) |
 | F16 | Captions/timing correction | In review | Saved text/timing corrections reuse audio. Owner browser test pending | [Evidence](F15_F17_ANIMATED_PREVIEW.md) |
-| F17 | Narrated preview | In review | Preview supports six composed rice and solar actions and general diagrams. Owner browser check of the composed scenes remains pending | [Evidence](F15_F17_ANIMATED_PREVIEW.md) |
+| F17 | Narrated preview | In review | Preview supports eleven composed actions across rice, solar, flower harvest, grading, market delivery and cost comparisons. The owner can switch plans on an existing storyboard. Owner browser review of the new scenes is pending | [Evidence](F15_F17_ANIMATED_PREVIEW.md) |
 | F18 | Approve/export | In review | Local and hosted render from the reviewed storyboard and captions. MP4 and automatic cover validated. Owner acceptance and cover selection remain pending | [Evidence](F18_F19_LOCAL_EXPORT.md) |
 | F19 | Download/export history | In review | Retained export history with fresh, owner-scoped private R2 download links. Owner browser verification pending | [Evidence](F18_F19_LOCAL_EXPORT.md) |
 | F20 | Recovery/cancellation safeguards | Not started | Safe retries and uncertain-outcome reconciliation; no active-export cancel UI | — |
@@ -142,6 +142,7 @@ For each implementation verification, record date, feature ID, command/scenario,
 
 | Date | Change | Result / follow-up |
 | --- | --- | --- |
+| 3 December 2026 | Added five composed actions for agriculture and budget explainers | The saved marigold storyboard used four diagram plans. New actions are available in the planner, editor, preview and export. Existing projects can select the new actions through the storyboard editor |
 | 3 December 2026 | Added hosted MP4 export on Vercel Hobby | Mumbai Sandbox rendered a 59.3-second fixture in 152 seconds. Private R2 downloads and build trace verified. Deployed Workflow awaits owner browser acceptance |
 | 3 December 2026 | Pinned Vercel Functions to Mumbai to match ShaadiSorted | Production deployment and the live sign-in response confirmed `bom1`. Auth initialized against Atlas and unauthenticated requests to the projects API returned 401. Atlas region remains unconfirmed |
 | 3 December 2026 | Deployed the owner-only Animarth workspace to Vercel through animated Preview | Production build and unauthenticated checks passed. Verified the saved production Google callback. Owner sign-in and the generation flow await browser acceptance. MP4 rendering stays local |

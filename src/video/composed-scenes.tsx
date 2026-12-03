@@ -1,5 +1,6 @@
 import {useId} from 'react';
 import type {SceneAction} from '../lib/scene-visual';
+import {ExpenseLedger, FlowerHarvest, MarketDelivery, PriceCompare, ProduceWeigh} from './market-scenes';
 
 const width = 896;
 const height = 620;
@@ -221,6 +222,11 @@ const scenes = {
   'solar-capture': SunlightCapture,
   'solar-charge': SolarCharging,
   'solar-power': StoredPower,
+  'flower-harvest': FlowerHarvest,
+  'produce-weigh': ProduceWeigh,
+  'market-delivery': MarketDelivery,
+  'expense-ledger': ExpenseLedger,
+  'price-compare': PriceCompare,
 } satisfies Record<SceneAction, (props: {progress: number}) => React.JSX.Element>;
 
 export function ComposedSceneStage({action, progress}: {action: SceneAction; progress: number}) {

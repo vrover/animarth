@@ -53,6 +53,26 @@ test('new plans must choose a known composed action or explicitly choose diagram
   assert.throws(() => parseSceneVisual({action: 'solar-charge', arrangement: 'flow'}, true), /unsupported/i);
 });
 
+test('farm and market plans render distinct animated scenes in the shared composition', () => {
+  const scenes = [
+    ['flower-harvest', 'picked-flower'],
+    ['produce-weigh', 'scale-needle'],
+    ['market-delivery', 'market-truck'],
+    ['expense-ledger', 'ledger-entry'],
+    ['price-compare', 'price-tag'],
+  ] as const;
+  for (const [action, part] of scenes) {
+    const plan = parseSceneVisual({action}, true);
+    assert.equal(plan.version, 2);
+    const marker = new RegExp(`data-part="${part}"[^>]*`);
+    const partAt = (progress: number) => renderToStaticMarkup(createElement(ComposedSceneStage, {action: plan.action, progress})).match(marker)?.[0];
+    const start = partAt(0);
+    const end = partAt(1);
+    assert.ok(start && end, `${action} renders ${part}`);
+    assert.notEqual(start, end, `${part} changes during playback`);
+  }
+});
+
 test('visual plans reject unsupported assets and incompatible arrangements', () => {
   const element = {symbol: 'sun', motion: 'rise', label: ''};
   assert.throws(() => parseSceneVisual({arrangement: 'focus', elements: [{...element, symbol: 'https://example.com/a.svg'}]}), /supported symbol/);

@@ -10,4 +10,5 @@ export const renderWorkerFiles = [
   'src/video/storyboard-preview.tsx',
   'src/video/scene-visual.tsx',
   'src/video/composed-scenes.tsx',
+  'src/video/market-scenes.tsx',
 ];

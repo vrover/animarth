@@ -40,6 +40,11 @@ export const sceneActions = {
   'solar-capture': {label: 'Show sunlight reaching panels', setting: 'Rooftop in daylight', objects: 'Sun, roof, solar panel', action: 'Rays travel from the sun and illuminate the solar cells.'},
   'solar-charge': {label: 'Charge a battery from solar panels', setting: 'Rooftop solar system', objects: 'Panel, cable, battery', action: 'Energy moves along the cable from the panel and fills the battery.'},
   'solar-power': {label: 'Power a house from stored energy', setting: 'Home at dusk', objects: 'Battery, cable, house', action: 'Stored energy flows toward the house and its windows light up.'},
+  'flower-harvest': {label: 'Harvest flowers into a crate', setting: 'Flower field', objects: 'Rows of flowering plants, wooden crate', action: 'Flowers lift from the front row and fill a harvest crate.'},
+  'produce-weigh': {label: 'Weigh and grade the harvest', setting: 'Packing station', objects: 'Harvest crate, weighing scale, sorting tray', action: 'A crate settles on the scale and rejected pieces move into a separate tray.'},
+  'market-delivery': {label: 'Deliver produce to market', setting: 'Wholesale market', objects: 'Truck, crates, row of stalls', action: 'The loaded truck arrives beside the stalls and the crates are unloaded.'},
+  'expense-ledger': {label: 'Build a cost breakdown', setting: 'Worktable with a ledger', objects: 'Ledger, tally bars, coins', action: 'Expense lines appear in order and accumulate into a total.'},
+  'price-compare': {label: 'Compare two selling prices', setting: 'Two market displays', objects: 'Identical crates, two price tags', action: 'Price tags appear above identical crates, one at a time, to compare the two scenarios.'},
 } as const;
 export type SceneAction = keyof typeof sceneActions;
 export const sceneActionIds = Object.keys(sceneActions) as SceneAction[];
