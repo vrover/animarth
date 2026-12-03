@@ -13,13 +13,9 @@
 }
 .back-link {display: inline-flex; align-items: center; gap: 8px; margin-bottom: 24px; color: var(--muted);}
 .storyboard-panel {margin-top: 24px; padding: 28px;}
-.storyboard-scenes {display: grid; gap: 16px; padding-left: 26px;}
-.storyboard-scenes li {padding: 16px; border: 1px solid var(--border); border-radius: 8px; overflow-wrap: anywhere;}
-.storyboard-scenes li p:last-child {margin-bottom: 0;}
 .storyboard-toolbar {display: flex; flex-wrap: wrap; gap: 10px; align-items: center;}
 .storyboard-toolbar h3 {margin: 0 auto 0 0;}
 .storyboard-fields {margin-top: 18px;}
-.storyboard-fields .storyboard-scenes {margin: 0;}
 .scene-inputs {display: grid; gap: 14px; margin: 12px 0;}
 .scene-labels, .scene-sources {display: grid; gap: 8px; min-width: 0; border: 1px solid var(--border); border-radius: 8px;}
 .scene-labels {grid-template-columns: repeat(2, minmax(0, 1fr));}
@@ -42,15 +38,33 @@
 .animated-preview {padding: 16px; margin-bottom: 18px; background: var(--background); border: 1px solid var(--border); border-radius: 8px;}
 .animated-preview h4 {margin: 0 0 8px;}
 .preview-player {width: min(100%, 360px); margin-inline: auto; border-radius: 12px; overflow: hidden;}
-.preview-scene-buttons, .caption-actions {display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px;}
+.caption-actions {display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px;}
 .caption-editor {border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px;}
 .caption-fields {display: grid; grid-template-columns: minmax(0, 1fr) 100px 100px; gap: 8px;}
 @media (max-width: 540px) {.caption-fields {grid-template-columns: 1fr 1fr;} .caption-fields > :first-child {grid-column: 1 / -1;}}
 @media (max-width: 580px) {.proposal-comparison, .scene-labels {grid-template-columns: 1fr;} .storyboard-panel {padding: 16px;}}
-.pipeline-steps {display: flex; gap: 24px; padding: 18px 0; margin-bottom: 24px; border-bottom: 1px solid var(--border); overflow-x: auto; white-space: nowrap; color: var(--muted);}
-.pipeline-steps strong {color: var(--accent);}
-.pipeline-steps a {color: var(--accent); text-decoration: underline; text-underline-offset: 4px;}
-.project-preview {scroll-margin-top: 24px; margin-top: 24px;}
+.project-stage-heading {margin-bottom: 20px;}
+.project-stage-heading h1 {overflow-wrap: anywhere;}
+.stage-nav {position: sticky; top: 0; z-index: 20; background: var(--background); padding-block: 8px 12px; margin-bottom: 16px;}
+.pipeline-steps {display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; background: var(--surface); border: 1px solid var(--border); padding: 6px; border-radius: 12px;}
+.pipeline-steps button {display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 42px; padding: 6px 4px; border: 0; border-radius: 7px; background: transparent; color: var(--text); font-weight: 600; cursor: pointer;}
+.pipeline-steps button span {display: grid; place-items: center; height: 23px; width: 23px; border: 1px solid var(--border); border-radius: 50%; flex: none; font-size: 11px;}
+.pipeline-steps button:hover:not(:disabled) {background: var(--background);}
+.pipeline-steps button[aria-current="step"] {background: var(--selected); color: var(--accent);}
+.pipeline-steps button[aria-current="step"] span {background: var(--accent); color: var(--surface); border-color: var(--accent);}
+.pipeline-steps button:disabled {color: var(--muted); opacity: .64; cursor: not-allowed;}
+.project-stage[hidden] {display: none !important;}
+.project-preview {scroll-margin-top: 24px;}
+.scene-picker {display: flex; flex-wrap: wrap; gap: 8px; margin-block: 16px 10px;}
+.scene-picker button {padding: 6px 13px; min-height: 36px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer;}
+.scene-picker button[aria-selected="true"] {border-color: var(--accent); background: var(--selected); color: var(--accent); font-weight: 600;}
+.active-scene {border: 1px solid var(--border); border-radius: 10px; padding: 16px;}
+.active-scene .storyboard-fields {margin-top: 0;}
+@media (max-width: 600px) {
+  .pipeline-steps {gap: 2px; padding: 4px;}
+  .pipeline-steps button {flex-direction: column; gap: 3px; font-size: clamp(8px, 2.6vw, 11px);}
+  .pipeline-steps button span {width: 19px; height: 19px;}
+}
 .editor-grid {display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start;}
 .brief-panel, .editor-aside .panel {padding: 28px;}
 .brief-fields {padding: 0; margin: 0; border: 0; min-width: 0; display: grid; gap: 22px;}
@@ -75,7 +89,7 @@
 .project-art {height: 140px; background: linear-gradient(130deg, #eef2ff, #e9e7ff); display: flex; justify-content: center; align-items: center; gap: 18px; font-size: 40px; color: var(--accent);}.project-art span {font-size: 24px;}
 .project-card-body {padding: 22px;}.project-card h2 {margin: 16px 0 10px; overflow-wrap: anywhere;}
 @media (max-width: 1100px) {.editor-grid {grid-template-columns: 1fr;}.editor-aside {grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));}}
-@media (max-width: 600px) {.brief-panel, .editor-aside .panel {padding: 20px;}.field-pair {grid-template-columns: 1fr;}.pipeline-steps {gap: 16px;}.brief-panel .section-heading {flex-wrap: wrap; gap: 8px;}}
+@media (max-width: 600px) {.brief-panel, .editor-aside .panel {padding: 20px;}.field-pair {grid-template-columns: 1fr;}.brief-panel .section-heading {flex-wrap: wrap; gap: 8px;}}
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--background); color: var(--text); font-family: var(--font-app); font-size: 14px; line-height: 1.6; }
 a { color: inherit; text-decoration: none; }

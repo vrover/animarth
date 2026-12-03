@@ -1,10 +1,12 @@
 'use client';
 
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useRef, useState, type ReactNode} from 'react';
 import type {ProjectView} from '../lib/projects';
 import {layouts, type EditableScene, type EditableStoryboard, type PlanStatus, type Scene, type SceneTarget, type StoryboardRevision} from '../lib/storyboard';
 import {Badge, Button} from './ui';
 import {NarrationReview} from './narration-review';
+import type {ProjectStage} from './project-stage-nav';
+import {ScenePicker} from './scene-picker';
 
 const layoutNames = {hero: 'Hero', steps: 'Steps', diagram: 'Diagram'};
 type Action = Record<string, unknown>;
@@ -20,17 +22,23 @@ export function ScenePreview({scene}: {scene: Scene}) {
   </>;
 }
 
-export function StoryboardEditor({project, canEdit, generated, onDirtyChange}: {
+export function StoryboardEditor({project, stage, canEdit, generated, heading, original, onDirtyChange, onPreviewAvailability, onStageChange}: {
   project: ProjectView;
+  stage: ProjectStage;
   canEdit: boolean;
   generated: PlanStatus | null;
+  heading: ReactNode;
+  original: ReactNode;
   onDirtyChange: (dirty: boolean) => void;
+  onPreviewAvailability: (available: boolean) => void;
+  onStageChange: (stage: ProjectStage) => void;
 }) {
   const [saved, setSaved] = useState<StoryboardRevision | null>(null);
   const [olderNarration, setOlderNarration] = useState(false);
   const [draft, setDraft] = useState<EditableStoryboard | null>(null);
   const [proposal, setProposal] = useState<PlanStatus | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [activeSceneId, setActiveSceneId] = useState<string | null>(null);
   const [direction, setDirection] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -45,6 +53,12 @@ export function StoryboardEditor({project, canEdit, generated, onDirtyChange}: {
   const dirty = Boolean(saved && draft && JSON.stringify(saved.content) !== JSON.stringify(draft));
   const pending = proposal?.state === 'queued' || proposal?.state === 'running';
   const proposalIsCurrent = Boolean(proposal?.sceneTarget && proposal.sceneTarget.versionId === saved?.id);
+  const approved = saved?.briefRevisionId === project.currentRevisionId && saved.approved;
+
+  useEffect(() => {
+    onPreviewAvailability(approved);
+    return () => onPreviewAvailability(false);
+  }, [approved, onPreviewAvailability]);
 
   useEffect(() => {
     onDirtyChange(dirty);
@@ -166,19 +180,24 @@ export function StoryboardEditor({project, canEdit, generated, onDirtyChange}: {
     setDraft({...draft, scenes});
   }
 
-  if (loading) return <p id="project-preview" role="status">Loading storyboard and preview status…</p>;
   const working = saved?.briefRevisionId === project.currentRevisionId && draft;
   const current = generated?.state === 'succeeded' && generated.revisionId === project.currentRevisionId;
   const proposedScene = proposal?.sceneTarget && saved?.content.scenes.find(scene => scene.id === proposal.sceneTarget?.sceneId);
 
-  return <div className="storyboard-edit">
+  const sceneIndex = working ? Math.max(0, working.scenes.findIndex(scene => scene.id === activeSceneId)) : 0;
+  const scene = working ? working.scenes[sceneIndex] : null;
+
+  return <>
+  <section id="stage-storyboard" className="project-stage panel storyboard-panel" hidden={stage !== 'storyboard'} aria-labelledby="storyboard-title">
+    {heading}
+    {loading && <p role="status">Loading saved storyboard…</p>}
     {error && <div className="draft-error" role="alert">
       <p>{error}</p>
       <Button variant="secondary" disabled={busy} onClick={() => {
         if (!dirty || window.confirm('Discard unsaved storyboard edits and load the latest saved version?')) setReloadCount(n => n + 1);
       }}>Reload saved storyboard</Button>
     </div>}
-    {(!saved || !working) && current && <Button disabled={busy || !canEdit}
+    {!loading && (!saved || !working) && current && <Button disabled={busy || !canEdit}
       onClick={() => void persist({kind: 'open', jobId: generated.id})}>Open storyboard editor</Button>}
     {saved && working && <>
       <div className="storyboard-toolbar">
@@ -189,17 +208,22 @@ export function StoryboardEditor({project, canEdit, generated, onDirtyChange}: {
         }})}>Save storyboard</Button>
         <Button variant="secondary" disabled={busy || dirty || saved.approved || !canEdit}
           onClick={() => void persist({kind: 'approve', versionId: saved.id, hash: saved.hash})}>Approve saved version</Button>
+        {saved.approved && <Button variant="ghost" onClick={() => onStageChange('preview')}>Go to preview</Button>}
       </div>
       {dirty && <p className="helper">Save your edits before regenerating or approving. Approval applies to the saved version.</p>}
       {!canEdit && <p className="helper">Save the current brief before updating its storyboard.</p>}
       <fieldset className="brief-fields storyboard-fields" disabled={busy || !canEdit}>
         <label>Hook<textarea rows={2} maxLength={180} value={working.hook} onChange={e => setDraft({...working, hook: e.target.value})}/></label>
-        <ol className="storyboard-scenes">
-          {working.scenes.map((scene, index) => <li key={scene.id}>
+      </fieldset>
+      {scene && <>
+        <ScenePicker id="storyboard-scenes" scenes={working.scenes} selected={scene.id} onSelect={setActiveSceneId}/>
+        <div id="storyboard-scenes-panel" className="active-scene" role="tabpanel" aria-labelledby={`storyboard-scenes-tab-${scene.id}`}>
+          <fieldset key={scene.id} className="brief-fields storyboard-fields" disabled={busy || !canEdit}>
             <div className="storyboard-toolbar">
-              <h3>Scene {index + 1}</h3>
-              <Button variant="ghost" aria-label={`Move scene ${index + 1} up`} disabled={index === 0} onClick={() => move(index, -1)}>↑</Button>
-              <Button variant="ghost" aria-label={`Move scene ${index + 1} down`} disabled={index === working.scenes.length - 1} onClick={() => move(index, 1)}>↓</Button>
+              <h3 dir="auto">{scene.title || `Scene ${sceneIndex + 1}`}</h3>
+              <Button variant="ghost" disabled={sceneIndex === 0} onClick={() => {setActiveSceneId(scene.id); move(sceneIndex, -1);}}>Move earlier</Button>
+              <Button variant="ghost" disabled={sceneIndex === working.scenes.length - 1}
+                onClick={() => {setActiveSceneId(scene.id); move(sceneIndex, 1);}}>Move later</Button>
             </div>
             <SceneFields scene={scene} sources={project.content.sources} onUpdate={change => updateScene(scene.id, change)}/>
             <Button variant="secondary" disabled={dirty || pending} onClick={() => {
@@ -212,9 +236,9 @@ export function StoryboardEditor({project, canEdit, generated, onDirtyChange}: {
               <Button disabled={dirty || pending} onClick={() => void regenerate({versionId: saved.id, sceneId: scene.id, direction})}>Generate alternative</Button>
               <Button variant="ghost" onClick={() => setSelected(null)}>Cancel</Button>
             </div>}
-          </li>)}
-        </ol>
-      </fieldset>
+          </fieldset>
+        </div>
+      </>}
       {proposalError && <p role="status">{proposalError}</p>}
       {pending && <p role="status">{proposal.state === 'queued' ? 'Scene regeneration queued.' : 'Gemini is regenerating the selected scene.'}
         {proposal.state === 'queued' && proposalIsCurrent && proposal.sceneTarget && <Button variant="ghost" disabled={busy || dirty || !canEdit}
@@ -231,16 +255,20 @@ export function StoryboardEditor({project, canEdit, generated, onDirtyChange}: {
         })}>Apply alternative</Button>}
       </section>}
     </>}
-    <section id="project-preview" className="project-preview" tabIndex={-1} aria-labelledby="project-preview-title">
-      <h3 id="project-preview-title">Preview</h3>
+    {original}
+  </section>
+    <section id="stage-preview" className="project-stage panel storyboard-panel project-preview" hidden={stage !== 'preview'} aria-labelledby="project-preview-title">
+      <h2 id="project-preview-title">Preview</h2>
+      {loading && <p role="status">Checking preview availability…</p>}
       {saved?.approved && working ? <NarrationReview key={saved.id} projectId={project.id} version={saved}
-        canGenerate={!dirty && !busy && canEdit} olderNarration={olderNarration}/>
-        : <p>{error ? 'Reload the saved storyboard to check preview availability.'
+        visible={stage === 'preview'} canGenerate={!dirty && !busy && canEdit} olderNarration={olderNarration}/>
+        : !loading && <><p>{error ? 'Reload the saved storyboard to check preview availability.'
           : olderNarration ? 'The previous preview is outdated. Approve the current storyboard to prepare a new one.'
           : saved ? 'Approve the saved storyboard, then generate narration to unlock playback.'
-          : 'Generate a storyboard, open the editor, and approve a saved version to start preparing the preview.'}</p>}
+          : 'Generate a storyboard, open the editor, and approve a saved version to start preparing the preview.'}</p>
+          <Button variant="secondary" onClick={() => onStageChange('storyboard')}>Go to storyboard</Button></>}
     </section>
-  </div>;
+  </>;
 }
 
 function SceneFields({scene, sources, onUpdate}: {

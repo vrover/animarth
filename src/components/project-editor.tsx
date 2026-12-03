@@ -6,6 +6,7 @@ import {ArrowLeft, LockKeyhole, Plus, Save, Trash2} from 'lucide-react';
 import {Button, Badge, PageHeader} from './ui';
 import {validateBrief, type BriefInput, type ProjectView} from '../lib/projects';
 import {StoryboardPlanner} from './storyboard-planner';
+import {ProjectStageNav, stageFromHash, type ProjectStage} from './project-stage-nav';
 
 const empty: BriefInput = {title: '', brief: {topic: '', audience: '', takeaway: '', language: 'hi-IN', targetSeconds: 45}, sources: []};
 const inputFrom = (p: ProjectView): BriefInput => ({title: p.content.title, brief: p.content.brief, sources: p.content.sources.map(({title, text, url}) => ({title, text, ...(url ? {url} : {})}))});
@@ -18,6 +19,8 @@ export function ProjectEditor({initial}: {initial?: ProjectView}) {
   const [status, setStatus] = useState(initial ? 'All changes saved' : 'Unsaved draft');
   const [busy, setBusy] = useState(false);
   const [storyboardDirty, setStoryboardDirty] = useState(false);
+  const [stage, setStage] = useState<ProjectStage>('brief');
+  const [canPreview, setCanPreview] = useState(false);
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
   const [latest, setLatest] = useState<ProjectView>();
@@ -29,6 +32,26 @@ export function ProjectEditor({initial}: {initial?: ProjectView}) {
   const current = useRef(form); current.current = form;
   const dirty = JSON.stringify(form) !== saved;
   const locked = Boolean(project);
+
+  useEffect(() => {
+    if (!initial) return;
+    const restore = () => setStage(stageFromHash(window.location.hash));
+    restore();
+    window.addEventListener('popstate', restore);
+    window.addEventListener('hashchange', restore);
+    return () => {
+      window.removeEventListener('popstate', restore);
+      window.removeEventListener('hashchange', restore);
+    };
+  }, [initial]);
+
+  function openStage(next: ProjectStage) {
+    if (next !== stage) {
+      window.history.pushState(null, '', next === 'brief' ? window.location.pathname + window.location.search : `#${next}`);
+      setStage(next);
+      window.scrollTo(0, 0);
+    }
+  }
 
   useEffect(() => {
     if (!dirty && !busy) return;
@@ -88,15 +111,12 @@ export function ProjectEditor({initial}: {initial?: ProjectView}) {
   const brief = <K extends keyof BriefInput['brief']>(key: K, value: BriefInput['brief'][K]) => update({...form, brief: {...form.brief, [key]: value}});
   return <>
     <Link href="/projects" className="back-link"><ArrowLeft size={16}/> All projects</Link>
-    <PageHeader title={project ? 'Your video brief' : 'Start with an idea'} description="Give your story a clear direction. Keep it simple; refine it as you go." action={<Button onClick={() => void save()} disabled={busy || conflict || storyboardDirty || (!!project && !dirty && !error)}><Save size={16}/>{busy ? 'Saving…' : project ? 'Save changes' : 'Save draft'}</Button>}/>
-    <nav className="pipeline-steps" aria-label="Video stages">
-      <strong aria-current="step">1 · Brief</strong>
-      {project ? <>
-        <a href="#storyboard-title">2 · Storyboard</a>
-        <a href="#project-preview">3 · Preview</a>
-      </> : <><span>2 · Storyboard</span><span>3 · Preview</span></>}
-      <span>4 · Export</span><span>5 · Publish</span>
-    </nav>
+    {project && <header className="project-stage-heading"><h1 dir="auto">{project.title}</h1></header>}
+    <div className="stage-nav">
+      <ProjectStageNav stage={stage} hasProject={Boolean(project)} canPreview={canPreview} onChange={openStage}/>
+    </div>
+    <section id="stage-brief" className="project-stage" hidden={stage !== 'brief'} aria-label="Brief">
+    <PageHeader title={project ? 'Brief' : 'Start with an idea'} description="Define what to explain and who it is for." action={<Button onClick={() => void save()} disabled={busy || conflict || storyboardDirty || (!!project && !dirty && !error)}><Save size={16}/>{busy ? 'Saving…' : project ? 'Save changes' : 'Save draft'}</Button>}/>
     <div className="editor-grid"><section className="panel brief-panel">
       <div className="section-heading"><h2>The idea</h2><span role="status" aria-live="polite">{status}{project ? ` · v${project.currentRevisionNumber}` : ''}</span></div>
       {error && <div className="draft-error" role="alert"><p>{error}</p>{!conflict && <Button variant="secondary" onClick={() => void save()} disabled={busy}>Retry save</Button>}{conflict && <Button variant="secondary" onClick={() => void inspectLatest()}>Review latest version</Button>}</div>}
@@ -113,7 +133,9 @@ export function ProjectEditor({initial}: {initial?: ProjectView}) {
         {form.sources.map((source, index) => <section className="source-note" key={index} aria-label={`Source ${index + 1}`}><div className="section-heading"><h3>Source {index + 1}</h3><Button variant="ghost" aria-label={`Remove source ${index + 1}`} onClick={() => update({...form, sources: form.sources.filter((_, i) => i !== index)})}><Trash2 size={16}/></Button></div>{(['title', 'text', 'url'] as const).map(field => <label key={field}>{field === 'text' ? 'Notes' : field === 'url' ? 'HTTPS reference link (optional)' : 'Source title'}{field === 'text' ? <textarea rows={4} maxLength={5000} value={source.text} onChange={e => update({...form, sources: form.sources.map((s, i) => i === index ? {...s, text: e.target.value} : s)})}/> : <input value={source[field] ?? ''} maxLength={field === 'url' ? 2048 : 120} onChange={e => update({...form, sources: form.sources.map((s, i) => i === index ? {...s, [field]: e.target.value} : s)})}/>}</label>)}</section>)}
         <Button variant="secondary" disabled={form.sources.length >= 10} onClick={() => update({...form, sources: [...form.sources, {title: '', text: ''}]})}><Plus size={16}/>Add source notes</Button>
       </fieldset>
-    </section><aside className="editor-aside"><section className="panel"><Badge>Animated explainer</Badge><h2>A clear story, one step at a time.</h2><p>Portrait motion graphics with narration and captions.</p><dl><dt>Language</dt><dd>{form.brief.language === 'hi-IN' ? 'Hindi' : 'English'}</dd><dt>Target duration</dt><dd>{form.brief.targetSeconds} seconds</dd><dt>Format</dt><dd>9:16 · 1080 × 1920</dd></dl>{project ? <a href="#storyboard-title" className="button button--secondary">Go to storyboard</a> : <p className="helper">Save your brief to generate a storyboard.</p>}</section>{project && <section className="panel"><Button variant="secondary" onClick={() => void toggleHistory()} aria-expanded={showHistory}>Revision history</Button>{showHistory && <><p className="helper">Latest 50 saved revisions. Every saved change is retained.</p>{historyError ? <p role="alert">{historyError}</p> : history ? <ol className="revision-list">{history.map(r => <li key={r.id}><strong>v{r.number} · {r.title}</strong><time dateTime={r.createdAt}>{new Date(r.createdAt).toLocaleString()}</time></li>)}</ol> : <p role="status">Loading history…</p>}</>}</section>}</aside></div>
-    {project && <StoryboardPlanner project={project} canGenerate={!dirty && !busy && !conflict && !error} onDirtyChange={setStoryboardDirty}/>}
+    </section><aside className="editor-aside"><section className="panel"><Badge>Animated explainer</Badge><h2>A clear story, one step at a time.</h2><p>Portrait motion graphics with narration and captions.</p><dl><dt>Language</dt><dd>{form.brief.language === 'hi-IN' ? 'Hindi' : 'English'}</dd><dt>Target duration</dt><dd>{form.brief.targetSeconds} seconds</dd><dt>Format</dt><dd>9:16 · 1080 × 1920</dd></dl>{project ? <Button variant="secondary" onClick={() => openStage('storyboard')}>Go to storyboard</Button> : <p className="helper">Save your brief to generate a storyboard.</p>}</section>{project && <section className="panel"><Button variant="secondary" onClick={() => void toggleHistory()} aria-expanded={showHistory}>Revision history</Button>{showHistory && <><p className="helper">Latest 50 saved revisions. Every saved change is retained.</p>{historyError ? <p role="alert">{historyError}</p> : history ? <ol className="revision-list">{history.map(r => <li key={r.id}><strong>v{r.number} · {r.title}</strong><time dateTime={r.createdAt}>{new Date(r.createdAt).toLocaleString()}</time></li>)}</ol> : <p role="status">Loading history…</p>}</>}</section>}</aside></div>
+    </section>
+    {project && <StoryboardPlanner project={project} stage={stage} canGenerate={!dirty && !busy && !conflict && !error}
+      onDirtyChange={setStoryboardDirty} onPreviewAvailability={setCanPreview} onStageChange={openStage}/>}
   </>;
 }

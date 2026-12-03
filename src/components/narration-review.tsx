@@ -5,10 +5,12 @@ import {validateCaptionTrack, type CaptionCue, type NarratedScene, type Narratio
 import type {StoryboardRevision} from '../lib/storyboard';
 import {Button} from './ui';
 import {AnimatedPreview} from './animated-preview';
+import {ScenePicker} from './scene-picker';
 
-export function NarrationReview({projectId, version, canGenerate, olderNarration}: {
+export function NarrationReview({projectId, version, visible, canGenerate, olderNarration}: {
   projectId: string;
   version: StoryboardRevision;
+  visible: boolean;
   canGenerate: boolean;
   olderNarration: boolean;
 }) {
@@ -18,11 +20,14 @@ export function NarrationReview({projectId, version, canGenerate, olderNarration
   const [actionError, setActionError] = useState('');
   const [pollError, setPollError] = useState('');
   const [refresh, setRefresh] = useState(0);
+  const [activeSceneId, setActiveSceneId] = useState<string | null>(null);
+  const [seekRequest, setSeekRequest] = useState<{sceneId: string} | null>(null);
   const requestKey = useRef<string | null>(null);
   const inFlight = useRef(false);
   const url = `/api/projects/${projectId}/narration`;
   const pending = job?.state === 'queued' || job?.state === 'running';
   const jobId = pending ? job.id : undefined;
+  const selectedSceneId = job?.scenes.some(scene => scene.id === activeSceneId) ? activeSceneId : job?.scenes[0]?.id;
   useEffect(() => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
@@ -90,29 +95,37 @@ export function NarrationReview({projectId, version, canGenerate, olderNarration
       <p role="alert">Some scene audio is unavailable. Reload the project to check the stored narration.</p>}
     {olderNarration && !loading && job?.state !== 'ready' && <p role="status">The previous preview is outdated. Generate narration for this version to refresh it.</p>}
     {job?.state === 'ready' && job.scenes.length === job.totalScenes &&
-      <AnimatedPreview key={job.id} version={version} job={job} baseUrl={url} stale={!canGenerate}/>}
-    {job && job.scenes.length > 0 && <>
+      <AnimatedPreview key={job.id} version={version} job={job} baseUrl={url} visible={visible} stale={!canGenerate} seekRequest={seekRequest}/>}
+    {job && selectedSceneId && <>
       <p className="helper">Voice · {job.voice}</p>
-      {job.scenes.map(scene => <SceneAudio key={scene.id} scene={scene}
-        title={version.content.scenes.find(item => item.id === scene.id)?.title ?? 'Scene narration'}
-        src={`${url}/audio?version=${version.id}&job=${job.id}&scene=${scene.id}`}
-        captionUrl={`${url}/captions`} versionId={version.id} jobId={job.id} disabled={!canGenerate}
-        onReload={() => setRefresh(value => value + 1)}
-        onSave={update => setJob(current => current?.id === job.id ? {...current, scenes: current.scenes.map(entry =>
-          entry.id === scene.id ? {...entry, ...update} : entry)} : current)}/>)}
+      <ScenePicker id="narration-scenes" scenes={job.scenes.map(scene => ({
+        id: scene.id, title: version.content.scenes.find(item => item.id === scene.id)?.title ?? 'Scene narration',
+      }))} selected={selectedSceneId} onSelect={id => {setActiveSceneId(id); setSeekRequest({sceneId: id});}}/>
+      <div id="narration-scenes-panel" role="tabpanel" aria-labelledby={`narration-scenes-tab-${selectedSceneId}`}>
+        {job.scenes.map(scene => <div key={scene.id} className="project-stage" hidden={scene.id !== selectedSceneId}>
+          <SceneAudio scene={scene} visible={visible && scene.id === selectedSceneId}
+            title={version.content.scenes.find(item => item.id === scene.id)?.title ?? 'Scene narration'}
+            src={`${url}/audio?version=${version.id}&job=${job.id}&scene=${scene.id}`}
+            captionUrl={`${url}/captions`} versionId={version.id} jobId={job.id} disabled={!canGenerate}
+            onReload={() => setRefresh(value => value + 1)}
+            onSave={update => setJob(current => current?.id === job.id ? {...current, scenes: current.scenes.map(entry =>
+              entry.id === scene.id ? {...entry, ...update} : entry)} : current)}/>
+        </div>)}
+      </div>
     </>}
   </section>;
 }
 
 type CaptionUpdate = {captions: CaptionCue[]; captionVersion: number};
-function SceneAudio({scene, title, src, captionUrl, versionId, jobId, disabled, onSave, onReload}: {
-  scene: NarratedScene; title: string; src: string; captionUrl: string; versionId: string; jobId: string; disabled: boolean;
+function SceneAudio({scene, title, src, captionUrl, versionId, jobId, visible, disabled, onSave, onReload}: {
+  scene: NarratedScene; title: string; src: string; captionUrl: string; versionId: string; jobId: string; visible: boolean; disabled: boolean;
   onSave: (update: CaptionUpdate) => void; onReload: () => void;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
   const [time, setTime] = useState(0);
   const [error, setError] = useState(false);
   const current = scene.captions.find(cue => time >= cue.start && time < cue.end);
+  useEffect(() => {if (!visible) audio.current?.pause();}, [visible]);
   return <section className="scene-audio">
     <h4>{title}</h4>
     <audio ref={audio} controls preload="none" src={src} aria-label={`Narration for ${title}`}

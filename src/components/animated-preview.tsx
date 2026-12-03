@@ -35,14 +35,16 @@ function measure(src: string, signal: AbortSignal) {
   });
 }
 
-export function AnimatedPreview({version, job, baseUrl, stale}: {
-  version: StoryboardRevision; job: NarrationStatus; baseUrl: string; stale: boolean;
+export function AnimatedPreview({version, job, baseUrl, visible, stale, seekRequest}: {
+  version: StoryboardRevision; job: NarrationStatus; baseUrl: string; visible: boolean; stale: boolean;
+  seekRequest: {sceneId: string} | null;
 }) {
   const player = useRef<PlayerRef>(null);
   const [open, setOpen] = useState(false);
   const [lengths, setLengths] = useState<number[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [retry, setRetry] = useState(0);
+  useEffect(() => {if (!visible) player.current?.pause();}, [visible]);
   const sceneIds = useMemo(() => version.content.scenes.map(scene => scene.id), [version.content.scenes]);
   const urls = useMemo(() => sceneIds.map(id => `${baseUrl}/audio?version=${version.id}&job=${job.id}&scene=${id}`),
     [baseUrl, job.id, sceneIds, version.id]);
@@ -65,6 +67,11 @@ export function AnimatedPreview({version, job, baseUrl, stale}: {
     catch {return null;}
   }, [version.content.scenes, job.scenes, lengths, sceneIds, urls]);
   const inputProps = useMemo(() => timeline ? {scenes: timeline.scenes} : null, [timeline]);
+  const seekFrame = timeline?.scenes.find(scene => scene.id === seekRequest?.sceneId)?.from;
+  useEffect(() => {
+    if (seekFrame !== undefined) player.current?.seekTo(seekFrame);
+    // Only a scene selection should seek. Saving caption edits preserves the playhead.
+  }, [seekRequest, seekFrame]);
   const missingCaptions = job.scenes.some(scene => !scene.captions.length);
   return <section className="animated-preview" aria-labelledby="animated-preview-title">
     <h4 id="animated-preview-title">Animated preview</h4>
@@ -79,10 +86,6 @@ export function AnimatedPreview({version, job, baseUrl, stale}: {
       <div className="preview-player"><Player ref={player} component={StoryboardPreviewComposition} inputProps={inputProps}
         durationInFrames={timeline.durationInFrames} compositionWidth={previewWidth} compositionHeight={previewHeight} fps={previewFps}
         controls style={{width: '100%', aspectRatio: '9 / 16'}}/></div>
-      <div className="preview-scene-buttons" aria-label="Jump to a scene">
-        {timeline.scenes.map((scene, index) => <Button key={scene.id} variant="secondary"
-          onClick={() => player.current?.seekTo(scene.from)}>Scene {index + 1}</Button>)}
-      </div>
     </>}
   </section>;
 }

@@ -2,12 +2,15 @@
 
 import {useEffect, useRef, useState} from 'react';
 import type {ProjectView} from '../lib/projects';
+import type {ProjectStage} from './project-stage-nav';
 import {alternatePlannerModel, type PlanStatus} from '../lib/storyboard';
 import {Button} from './ui';
 import {ScenePreview, StoryboardEditor} from './storyboard-editor';
+import {ScenePicker} from './scene-picker';
 
-export function StoryboardPlanner({project, canGenerate, onDirtyChange}: {
-  project: ProjectView; canGenerate: boolean; onDirtyChange: (dirty: boolean) => void;
+export function StoryboardPlanner({project, stage, canGenerate, onDirtyChange, onPreviewAvailability, onStageChange}: {
+  project: ProjectView; stage: ProjectStage; canGenerate: boolean; onDirtyChange: (dirty: boolean) => void;
+  onPreviewAvailability: (available: boolean) => void; onStageChange: (stage: ProjectStage) => void;
 }) {
   const [job, setJob] = useState<PlanStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -69,7 +72,7 @@ export function StoryboardPlanner({project, canGenerate, onDirtyChange}: {
   }
 
   const isCurrent = job?.revisionId === project.currentRevisionId;
-  return <section className="panel storyboard-panel" aria-labelledby="storyboard-title">
+  const heading = <>
     <div className="section-heading">
       <h2 id="storyboard-title">Storyboard</h2>
       {(!isCurrent || job?.state === 'failed' || job?.state === 'queued') &&
@@ -89,17 +92,25 @@ export function StoryboardPlanner({project, canGenerate, onDirtyChange}: {
       <Button variant="secondary" onClick={() => void start(alternatePlannerModel)} disabled={submitting || !canGenerate}>
         Try Gemini 3.8 Flash
       </Button>}
-    {job?.storyboard && <p className="helper">Generated with {job.model}</p>}
-    <StoryboardEditor key={project.currentRevisionId} project={project} canEdit={canGenerate} generated={job} onDirtyChange={onDirtyChange}/>
-    {job?.storyboard && <details className="generated-storyboard">
+  </>;
+  const original = job?.storyboard && <details className="generated-storyboard">
       <summary>Original generated storyboard</summary>
       {!isCurrent && <p role="status">This storyboard uses an older saved brief. Generate again to use your latest changes.</p>}
       <p><strong>Hook</strong><br/>{job.storyboard.hook}</p>
-      <ol className="storyboard-scenes">
-        {job.storyboard.scenes.map((scene, index) => <li key={index}>
-          <ScenePreview scene={scene}/>
-        </li>)}
-      </ol>
-    </details>}
-  </section>;
+      <OriginalScenes key={job.id} scenes={job.storyboard.scenes}/>
+    </details>;
+  return <StoryboardEditor key={project.currentRevisionId} project={project} stage={stage} canEdit={canGenerate}
+    generated={job} heading={heading} original={original} onDirtyChange={onDirtyChange}
+    onPreviewAvailability={onPreviewAvailability} onStageChange={onStageChange}/>;
+}
+
+function OriginalScenes({scenes}: {scenes: NonNullable<PlanStatus['storyboard']>['scenes']}) {
+  const [index, setIndex] = useState('0');
+  return <>
+    <ScenePicker id="original-scenes" scenes={scenes.map((scene, i) => ({id: String(i), title: scene.title}))}
+      selected={index} onSelect={setIndex}/>
+    <div id="original-scenes-panel" role="tabpanel" aria-labelledby={`original-scenes-tab-${index}`}>
+      <ScenePreview scene={scenes[Number(index)]}/>
+    </div>
+  </>;
 }

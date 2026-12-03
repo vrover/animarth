@@ -10,11 +10,11 @@ Delivery/testing policy (owner instruction, 2 December 2026): group related feat
 
 | Area | Current status |
 | --- | --- |
-| Phase | Pronunciation, caption corrections, and animated preview ready for owner browser testing |
+| Phase | Owner confirmed Preview is visible. Sticky step navigation and the one-scene editor are ready for browser review |
 | Working software | Local Next.js app with saved briefs, Gemini storyboard planning, and durable Workflow execution |
 | Application features | F01–F04 and F07–F13 milestones accepted. F14–F17 in review |
 | UI | Saved Hindi and English briefs, autosave, conflict review, recent revision history and read-only storyboard progress/results |
-| Current work | Owner handoff for pronunciation, caption corrections, and animated preview. [Evidence](F15_F17_ANIMATED_PREVIEW.md) |
+| Current work | Owner handoff for focused project steps, sticky navigation, and scene selection. [Browser checks](F15_F17_ANIMATED_PREVIEW.md) |
 | Next implementation slice | Hosted rendering proof, followed by approved MP4 export and download |
 | Deployment | No hosted application deployment verified |
 | Blocking implementation now | Local browser preview needs owner playback review. Hosted Workflow and rendering remain unverified |
