@@ -1,6 +1,6 @@
 # Animarth — project status
 
-Last updated: 3 December 2026 (Asia/Calcutta).
+Last updated: 4 December 2026 (Asia/Calcutta).
 
 This is the current progress tracker. Update it as part of each implementation slice and whenever a decision, blocker or verification result changes. The [feature backlog](FEATURE_BACKLOG.md) defines scope, dependencies and completion criteria; the [implementation plan](IMPLEMENTATION_PLAN.md) defines delivery approach. This file owns current status and evidence, avoiding competing progress records.
 
@@ -10,12 +10,12 @@ Delivery/testing policy (owner instruction, 2 December 2026): group related feat
 
 | Area | Current status |
 | --- | --- |
-| Phase | Owner confirmed MP4 export works on deployed Vercel |
+| Phase | Owner confirmed hosted MP4 export and YouTube publishing |
 | Working software | Local Next.js app with saved briefs, Gemini storyboard planning, and durable Workflow execution |
 | Application features | F01–F04 and F07–F13 milestones accepted. F14–F17 in review |
 | UI | Saved Hindi and English briefs, autosave, conflict review, recent revision history and read-only storyboard progress/results |
 | Current work | Basic motion graphics restored for preview and new exports. YouTube channel connection, explicit upload approval and verified publication implemented. |
-| Next implementation slice | Authorize the owner’s YouTube channel and verify a private upload. Instagram account connection and Reels publication remain next. |
+| Next implementation slice | Instagram account connection and Reels publication remain next. |
 | Deployment | [Animarth on Vercel](https://animarth.vercel.app) uses Hobby, with Functions and the Sandbox renderer in Mumbai (`bom1`). Production uses the existing Atlas database and private R2 bucket |
 | Hosted acceptance | Production and localhost Google callbacks verified. Owner confirmed hosted MP4 export works. Specific closed-tab and export-history scenarios remain unreported |
 | Repository | GitHub `main` contains the deployed application and is linked to the Vercel project |
@@ -65,8 +65,8 @@ Statuses: **Not started**, **In progress**, **Blocked**, **In review**, **Comple
 | F21 | Personal usage | Not started | Real usage by unit, unknown/error states, no pricing/allowance product feature | — |
 | F22 | Finish/clear media | Not started | Explicit saved-copy/publication checks, consumer protection, resumable deletion | — |
 | F23 | Regenerate cleared project | Not started | Explicit new generation epoch; no claim of restoring deleted assets | — |
-| F24 | Social connections | Partial | YouTube OAuth, verified channel identity, encrypted refresh token and active-upload guard implemented. Instagram pending. | Owner consent pending |
-| F25 | YouTube publication | In review | Owner approves export, channel, visibility, audience and disclosure. Worker resumes the remote upload and verifies processing, channel and visibility. | Simulated recovery passed; live private upload pending |
+| F24 | Social connections | Partial | YouTube OAuth, verified channel identity, encrypted refresh token and active-upload guard implemented. Instagram pending. | Owner confirmed the live YouTube flow on 4 December 2026 |
+| F25 | YouTube publication | In review | Owner approves export, channel, visibility, audience and disclosure. Worker resumes the remote upload and verifies processing, channel and visibility. | Simulated recovery passed. Owner confirmed live publishing after the 4 December worker fix. |
 | F26 | Instagram publication | Not started | Container processing, explicit publish and verified link | — |
 | F27 | Both destinations/recovery | Not started | Independent results, failed-destination retry, ambiguous-outcome reconciliation | — |
 | F28 | V1 acceptance/operations | Not started | End-to-end language/access/media/recovery checks and operating instructions | — |
@@ -194,3 +194,5 @@ Automated evidence: 30 tests, production build, and simulated upload recovery af
 ### YouTube worker registration fix (4 December 2026)
 
 Production logs showed that the publishing workflow ran but could not find the upload step. The build discovered the workflow and skipped the inline step directive. The step now uses the multiline form and appears in the generated registration module and workflow manifest. Publish polls the upload record while a job is active and loads the connected account separately. All 30 tests passed.
+
+The owner reported that YouTube publishing worked after the 4 December release.
