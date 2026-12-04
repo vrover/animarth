@@ -190,3 +190,7 @@ The Publish tab unlocks after a completed MP4. Each upload has its own approval 
 4. Returning to Publish should show the same video for that export. A queued approval can be cancelled before the worker starts sending media.
 
 Automated evidence: 30 tests, production build, and simulated upload recovery after a lost acknowledgement. Live channel consent, media processing and verified private playback await owner testing. Instagram connection and Reels publication remain pending.
+
+### YouTube worker registration fix (4 December 2026)
+
+Production logs showed that the publishing workflow ran but could not find the upload step. The build discovered the workflow and skipped the inline step directive. The step now uses the multiline form and appears in the generated registration module and workflow manifest. Publish polls the upload record while a job is active and loads the connected account separately. All 30 tests passed.

@@ -20,10 +20,13 @@ function UploadForm({id,projectId,title:initial}:{id:string;projectId:string;tit
   const [title,setTitle]=useState(initial.slice(0,84)+' · elevenlabs.io'),[description,setDescription]=useState(''),[visibility,setVisibility]=useState<YoutubeMetadata['visibility']>('private');
   const [kids,setKids]=useState(''),[synthetic,setSynthetic]=useState(''),[busy,setBusy]=useState(false),[loaded,setLoaded]=useState(false),[error,setError]=useState(''),[refresh,setRefresh]=useState(0);
   useEffect(()=>{let live=true,timer:ReturnType<typeof setTimeout>;
+    api<{channel:Channel|null}>('/api/connections/youtube')
+      .then(account=>{if(live)setChannel(account.channel);})
+      .catch(e=>{if(live)setError(e.message);});
     async function load(){
       try {
-        const [account,p]=await Promise.all([api<{channel:Channel|null}>('/api/connections/youtube'),api<PublicationView|null>(url+'?export='+id)]);
-        if(!live)return;setChannel(account.channel);setRecord(p);setLoaded(true);
+        const p=await api<PublicationView|null>(url+'?export='+id);
+        if(!live)return;setRecord(p);setLoaded(true);
         if(p && ['queued','uploading','processing'].includes(p.state))timer=setTimeout(load,5000);
       } catch(e){if(live)setError((e as Error).message);}
     }
